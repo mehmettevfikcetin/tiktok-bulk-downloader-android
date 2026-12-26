@@ -33,12 +33,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
+      # With the versions of the APK, but not its files: PyCryptodome is there
+      # in a build for Android.
+      - name: Test the Python code
+        run: |
+          python -m pip install --disable-pip-version-check -r android/app/requirements.txt
+          python -m unittest discover -s test/python
+
       # Signed with a debug key, so it is only good for finding out if it builds.
       - name: Build
         run: flutter build apk --release --target-platform android-arm64 -PtargetAbi=arm64-v8a
-
-      # With the yt-dlp of the APK.
-      - name: Test the Python code
-        run: python -m unittest discover -s test/python
-        env:
-          PYTHONPATH: build/app/python/pip/release/common

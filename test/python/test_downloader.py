@@ -1,7 +1,7 @@
 """Tests for the Python that runs inside the app.
 
-Needs yt-dlp. From the project root:
-    pip install yt-dlp
+From the project root:
+    pip install -r android/app/requirements.txt
     python -m unittest discover -s test/python
 """
 
@@ -354,6 +354,7 @@ class ClassifyTest(unittest.TestCase):
             "ERROR: [TikTok] 123: Unable to download webpage: The read operation timed out",
             "ERROR: [TikTok] 123: Unable to download webpage: Failed to resolve 'www.tiktok.com'",
             "ERROR: unable to download video data: [Errno 104] Connection reset by peer",
+            "ERROR: [TikTok] 123: Unable to download webpage: [Errno 113] No route to host (caused by TransportError('[Errno 113] No route to host'))",
             "ERROR: [tiktok:user] someone: Unable to download JSON metadata: [SSL: DECRYPTION_FAILED_OR_BAD_RECORD_MAC] decryption failed or bad record mac (_ssl.c:2580)",
         ],
         'login_required': [

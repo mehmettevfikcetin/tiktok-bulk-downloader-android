@@ -42,6 +42,8 @@ CODES = (
     ('network', (
         'urlopen error', 'timed out', 'failed to resolve', 'no address associated',
         'name resolution', 'connection', 'network is unreachable', 'unable to connect', '[ssl',
+        # What yt-dlp calls them all, whatever the system says about it.
+        'transporterror',
     )),
     ('extraction_failed', (
         'unable to extract', 'unexpected response', 'js challenge', 'webpage video data',
