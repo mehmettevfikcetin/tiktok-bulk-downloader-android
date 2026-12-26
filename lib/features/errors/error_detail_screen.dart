@@ -1,131 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/models/download_progress_event.dart';
 import '../../core/models/tiktok_video.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/services/error_messages.dart';
+import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/messages.dart';
+import '../common/page_body.dart';
+import '../common/split_button.dart';
 
+/// The whole technical text of an error, for reporting it.
 class ErrorDetailScreen extends StatelessWidget {
   const ErrorDetailScreen({
     super.key,
     required this.video,
-    required this.event,
+    required this.error,
     required this.onRetry,
   });
 
   final TikTokVideo video;
-  final DownloadProgressEvent event;
-  final Future<void> Function() onRetry;
-
-  Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: event.error ?? ''));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).errorCopiedToClipboard)),
-    );
-  }
-
-  Future<void> _retry(BuildContext context) async {
-    Navigator.of(context).pop();
-    await onRetry();
-  }
+  final String? error;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final message = event.error ?? l10n.unknownError;
+    final colors = context.colors;
+    final message = describeError(l10n, error, link: video.url).full;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.errorScreenTitle),
-        leading: const BackButton(),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Hero(
-                    tag: 'error-${video.id}',
-                    child: const Icon(
-                      Icons.error_outline,
-                      color: AppTheme.error,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      video.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SelectableText(
-                video.url,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.muted,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.error.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    child: SelectableText(
-                      message,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        height: 1.5,
-                        color: AppTheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => _retry(context),
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l10n.retry),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _copy(context),
-                      icon: const Icon(Icons.copy),
-                      label: Text(l10n.copy),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+      appBar: AppBar(title: Text(l10n.errorScreenTitle)),
+      body: PageBody(
+        children: [
+          Text(
+            video.title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
           ),
-        ),
+          const SizedBox(height: 6),
+          SelectableText(
+            video.url,
+            style: TextStyle(fontSize: 14, color: colors.muted),
+          ),
+          const SizedBox(height: 20),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.raised,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: SelectableText(
+                message,
+                style: const TextStyle(fontSize: 15, height: 1.5),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SplitButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              onRetry();
+            },
+            icon: Icons.refresh_rounded,
+            label: l10n.retry,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: message));
+              showMessage(context, l10n.errorCopiedToClipboard);
+            },
+            icon: const Icon(Icons.copy_rounded, size: 20),
+            label: Text(l10n.copy),
+          ),
+        ],
       ),
     );
   }

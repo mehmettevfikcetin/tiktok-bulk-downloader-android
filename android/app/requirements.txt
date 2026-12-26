@@ -1,0 +1,8 @@
+# The yt-dlp that a release starts with. Raise it for each release; between
+# releases the app fetches newer ones by itself.
+yt-dlp==2026.12.12
+
+# Some sites encrypt their streams. Without this, yt-dlp decrypts them in Python,
+# which takes longer than the download. Newest version that Chaquopy has for
+# Python 3.12: https://chaquo.com/pypi-13.1/pycryptodomex/
+pycryptodomex==3.21.0

@@ -1,20 +1,32 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'core/services/cookie_service.dart';
 import 'core/services/locale_controller.dart';
+import 'core/services/preferences.dart';
 import 'core/services/update_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/common/split_ring.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 
-final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LocaleController().loadInitial();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+      ['Rubik'],
+      await rootBundle.loadString('assets/fonts/OFL.txt'),
+    );
+  });
+  await Future.wait([
+    LocaleController().loadInitial(),
+    PreferencesController().loadInitial(),
+  ]);
   runApp(const TikTokDownloaderApp());
 }
 
@@ -23,15 +35,16 @@ class TikTokDownloaderApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: appLocale,
-      builder: (context, locale, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([appLocale, appPreferences]),
+      builder: (context, _) {
         return MaterialApp(
           onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark(),
-          navigatorKey: _navigatorKey,
-          locale: locale,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: appPreferences.value.themeMode,
+          locale: appLocale.value,
           supportedLocales: const [Locale('tr'), Locale('en')],
           localizationsDelegates: const [
             AppLocalizations.delegate,
@@ -55,78 +68,47 @@ class _Bootstrap extends StatefulWidget {
 
 class _BootstrapState extends State<_Bootstrap> {
   final CookieService _cookieService = CookieService();
-  late Future<String?> _initialPath;
-  bool _updateChecked = false;
+  late Future<bool> _isSetUp;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _initialPath = _cookieService.getCookiePath();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _runUpdateCheck());
+    _isSetUp = _cookieService.isSetUp();
+    _lifecycle = AppLifecycleListener(onResume: appUpdates.onResumed);
+    unawaited(appUpdates.start());
   }
 
-  Future<void> _runUpdateCheck() async {
-    if (_updateChecked) return;
-    _updateChecked = true;
-    final info = await UpdateService().checkForUpdate();
-    if (info == null) return;
-    final ctx = _navigatorKey.currentContext;
-    if (ctx == null || !ctx.mounted) return;
-    await _showUpdateDialog(ctx, info);
-  }
-
-  Future<void> _showUpdateDialog(BuildContext ctx, UpdateInfo info) async {
-    final accept = await showDialog<bool>(
-      context: ctx,
-      builder: (dialogCtx) {
-        final dl10n = AppLocalizations.of(dialogCtx);
-        return AlertDialog(
-          title: Text(dl10n.updateAvailableTitle),
-          content: Text(
-            dl10n.updateAvailableBody(
-              info.currentVersion,
-              info.latestVersion,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: Text(dl10n.later),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: Text(dl10n.download),
-            ),
-          ],
-        );
-      },
-    );
-    if (accept == true && info.releaseUrl.isNotEmpty) {
-      final uri = Uri.tryParse(info.releaseUrl);
-      if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    }
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   void _onOnboardingCompleted() {
     setState(() {
-      _initialPath = _cookieService.getCookiePath();
+      _isSetUp = _cookieService.isSetUp();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: _initialPath,
+    return FutureBuilder<bool>(
+      future: _isSetUp,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            backgroundColor: AppTheme.bg,
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: SplitRing(
+                value: 0.8,
+                size: 116,
+                working: true,
+                child: Icon(Icons.arrow_downward_rounded, size: 52),
+              ),
+            ),
           );
         }
-        if (snapshot.data == null) {
+        if (snapshot.data != true) {
           return OnboardingScreen(
             cookieService: _cookieService,
             onCompleted: _onOnboardingCompleted,

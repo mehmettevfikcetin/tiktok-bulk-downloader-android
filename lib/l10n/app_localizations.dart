@@ -104,17 +104,107 @@ abstract class AppLocalizations {
   /// **'TikTok Downloader'**
   String get appTitle;
 
-  /// No description provided for @updateAvailableTitle.
+  /// No description provided for @updateReady.
   ///
   /// In en, this message translates to:
-  /// **'Update available'**
-  String get updateAvailableTitle;
+  /// **'Version {version} is ready'**
+  String updateReady(String version);
 
-  /// No description provided for @updateAvailableBody.
+  /// No description provided for @updateReadySub.
   ///
   /// In en, this message translates to:
-  /// **'A newer version of TikTok Downloader is available.\n\nCurrent: v{current}\n\nLatest: v{latest}'**
-  String updateAvailableBody(String current, String latest);
+  /// **'Your login and your list are kept.'**
+  String get updateReadySub;
+
+  /// No description provided for @updateReadySubSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB. Your login and your list are kept.'**
+  String updateReadySubSize(int size);
+
+  /// No description provided for @updateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateAction;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading version {version}: {percent}%'**
+  String updateDownloading(String version, int percent);
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing version {version}'**
+  String updateInstalling(String version);
+
+  /// No description provided for @updateInstallingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closes in a moment. Tap the notification or the app icon to go on where you were.'**
+  String get updateInstallingSub;
+
+  /// No description provided for @updateFailedDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version could not be downloaded. Check your internet connection; the download goes on where it stopped.'**
+  String get updateFailedDownload;
+
+  /// No description provided for @updateFailedSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no room for the new version on the phone. Free some space and try again.'**
+  String get updateFailedSpace;
+
+  /// No description provided for @updateFailedInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'The installation could not be opened. You can download the new version from its page and install it; do not uninstall the app.'**
+  String get updateFailedInstall;
+
+  /// No description provided for @updatePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Version page'**
+  String get updatePage;
+
+  /// No description provided for @updatePermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission, just once'**
+  String get updatePermissionTitle;
+
+  /// No description provided for @updatePermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android asks you to let the app update itself. Turn on \"Allow from this source\" on the next page, then come back.'**
+  String get updatePermissionBody;
+
+  /// No description provided for @updateNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed. The app cannot update itself without the permission.'**
+  String get updateNotAllowed;
+
+  /// No description provided for @appVersionSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}. Tap to look for a newer one.'**
+  String appVersionSub(String version);
+
+  /// No description provided for @appUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You are using the newest version.'**
+  String get appUpToDate;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not look for a new version. Check your internet connection.'**
+  String get updateCheckFailed;
 
   /// No description provided for @later.
   ///
@@ -122,23 +212,47 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get later;
 
-  /// No description provided for @download.
+  /// No description provided for @logIn.
   ///
   /// In en, this message translates to:
-  /// **'Download'**
-  String get download;
+  /// **'Log in to TikTok'**
+  String get logIn;
 
-  /// No description provided for @onboardingTitle.
+  /// No description provided for @logInShort.
   ///
   /// In en, this message translates to:
-  /// **'Set Up Cookies'**
-  String get onboardingTitle;
+  /// **'Log in'**
+  String get logInShort;
 
-  /// No description provided for @onboardingIntro.
+  /// No description provided for @logInSub.
   ///
   /// In en, this message translates to:
-  /// **'TikTok requires cookies from a logged-in browser to download your collections. Follow these steps:'**
-  String get onboardingIntro;
+  /// **'On TikTok\'s own page; your password is not stored'**
+  String get logInSub;
+
+  /// No description provided for @loggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in.'**
+  String get loggedIn;
+
+  /// No description provided for @goOnWithoutLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on without a login'**
+  String get goOnWithoutLogin;
+
+  /// No description provided for @loginLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can log in later from the settings.'**
+  String get loginLater;
+
+  /// No description provided for @loginWithFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Other way: import a cookies.txt file'**
+  String get loginWithFile;
 
   /// No description provided for @onboardingStep1Title.
   ///
@@ -221,62 +335,44 @@ abstract class AppLocalizations {
   /// No description provided for @cookiesOkNoAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies OK'**
+  /// **'Logged in'**
   String get cookiesOkNoAge;
 
   /// No description provided for @cookiesOkWithAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies OK ({days}d old)'**
+  /// **'Logged in ({days}d)'**
   String cookiesOkWithAge(int days);
 
   /// No description provided for @cookiesAgingNoAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies aging'**
+  /// **'The login is getting old'**
   String get cookiesAgingNoAge;
 
   /// No description provided for @cookiesAgingWithAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies aging ({days}d)'**
+  /// **'The login is getting old ({days}d)'**
   String cookiesAgingWithAge(int days);
 
   /// No description provided for @cookiesExpiredNoAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies expired — re-import'**
+  /// **'The login is old — log in again if something fails'**
   String get cookiesExpiredNoAge;
 
   /// No description provided for @cookiesExpiredWithAge.
   ///
   /// In en, this message translates to:
-  /// **'Cookies expired ({days}d) — re-import'**
+  /// **'The login is old ({days}d) — log in again if something fails'**
   String cookiesExpiredWithAge(int days);
 
   /// No description provided for @noCookiesImported.
   ///
   /// In en, this message translates to:
-  /// **'No cookies imported'**
+  /// **'Not logged in'**
   String get noCookiesImported;
-
-  /// No description provided for @pasteTikTokFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste a TikTok URL first.'**
-  String get pasteTikTokFirst;
-
-  /// No description provided for @notATikTokUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'That does not look like a TikTok URL.'**
-  String get notATikTokUrl;
-
-  /// No description provided for @starting.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting…'**
-  String get starting;
 
   /// No description provided for @notificationsDenied.
   ///
@@ -296,28 +392,16 @@ abstract class AppLocalizations {
   /// **'Cancel failed: {error}'**
   String cancelFailed(String error);
 
-  /// No description provided for @retryFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry failed: {error}'**
-  String retryFailed(String error);
-
-  /// No description provided for @ffmpegInitFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'FFmpeg init failed: {error}'**
-  String ffmpegInitFailed(String error);
-
   /// No description provided for @reimportCookieTitle.
   ///
   /// In en, this message translates to:
-  /// **'Re-import Cookie'**
+  /// **'Import cookies.txt'**
   String get reimportCookieTitle;
 
   /// No description provided for @reimportCookieSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pick a fresh cookies.txt'**
+  /// **'Takes the login from a browser instead'**
   String get reimportCookieSubtitle;
 
   /// No description provided for @openSettingsAction.
@@ -344,28 +428,10 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTooltip;
 
-  /// No description provided for @cookiesNeededTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Cookies needed'**
-  String get cookiesNeededTitle;
-
-  /// No description provided for @cookiesNeededBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Import a cookies.txt file to start fetching TikTok videos.'**
-  String get cookiesNeededBody;
-
-  /// No description provided for @importCookie.
-  ///
-  /// In en, this message translates to:
-  /// **'Import Cookie'**
-  String get importCookie;
-
   /// No description provided for @singleVideoNotice.
   ///
   /// In en, this message translates to:
-  /// **'This link contains a single video. To download collections, create a collection on TikTok and paste that link.'**
+  /// **'This link leads to a single post. To download many at once, use the link of a collection or profile.'**
   String get singleVideoNotice;
 
   /// No description provided for @noVideosFoundTitle.
@@ -377,25 +443,25 @@ abstract class AppLocalizations {
   /// No description provided for @noVideosFoundBody.
   ///
   /// In en, this message translates to:
-  /// **'That URL returned no items. Try a different collection.'**
+  /// **'No videos were found behind this link. If the list is private or a collection, you may have to log in to TikTok.'**
   String get noVideosFoundBody;
 
   /// No description provided for @noVideosYetTitle.
   ///
   /// In en, this message translates to:
-  /// **'No videos yet'**
+  /// **'Start with a video link'**
   String get noVideosYetTitle;
 
   /// No description provided for @noVideosYetBody.
   ///
   /// In en, this message translates to:
-  /// **'Paste a TikTok collection URL above and tap Fetch Links.'**
+  /// **'In TikTok, tap Share and choose TikTok Downloader, or paste a link. Profiles and collections work too, and so do other sites such as YouTube and Instagram.'**
   String get noVideosYetBody;
 
   /// No description provided for @urlInputLabel.
   ///
   /// In en, this message translates to:
-  /// **'Collection URL'**
+  /// **'Video link'**
   String get urlInputLabel;
 
   /// No description provided for @urlInputHint.
@@ -410,35 +476,29 @@ abstract class AppLocalizations {
   /// **'Fetch Links'**
   String get fetchLinks;
 
-  /// No description provided for @working.
+  /// No description provided for @fetchConnecting.
   ///
   /// In en, this message translates to:
-  /// **'Working…'**
-  String get working;
+  /// **'Connecting…'**
+  String get fetchConnecting;
+
+  /// No description provided for @fetchFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} video found…} other{{count} videos found…}}'**
+  String fetchFound(int count);
+
+  /// No description provided for @sharedLinkWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Link received. Tap Fetch Links once the current list is finished or cancelled.'**
+  String get sharedLinkWaits;
 
   /// No description provided for @videosFetched.
   ///
   /// In en, this message translates to:
-  /// **'{total, plural, one{# video fetched} other{# videos fetched}}'**
+  /// **'{total, plural, one{{total} video fetched} other{{total} videos fetched}}'**
   String videosFetched(int total);
-
-  /// No description provided for @statDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get statDone;
-
-  /// No description provided for @statSkipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped'**
-  String get statSkipped;
-
-  /// No description provided for @statFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get statFailed;
 
   /// No description provided for @doneOverTotal.
   ///
@@ -446,23 +506,11 @@ abstract class AppLocalizations {
   /// **'{completed}/{total}'**
   String doneOverTotal(int completed, int total);
 
-  /// No description provided for @downloadingButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading…'**
-  String get downloadingButton;
-
   /// No description provided for @startButton.
   ///
   /// In en, this message translates to:
   /// **'Start ({total})'**
   String startButton(int total);
-
-  /// No description provided for @pauseComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause coming soon'**
-  String get pauseComingSoon;
 
   /// No description provided for @pause.
   ///
@@ -470,11 +518,35 @@ abstract class AppLocalizations {
   /// **'Pause'**
   String get pause;
 
+  /// No description provided for @stopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get stopping;
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @retryAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed ({count})'**
+  String retryAllFailed(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @selectedOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{selected}/{total} selected'**
+  String selectedOfTotal(int selected, int total);
 
   /// No description provided for @errorCopiedToClipboard.
   ///
@@ -487,6 +559,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get resume;
+
+  /// No description provided for @queueStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading stopped; the remaining videos were not tried. {reason}'**
+  String queueStopped(String reason);
 
   /// No description provided for @copy.
   ///
@@ -512,10 +596,76 @@ abstract class AppLocalizations {
   /// **'Unknown error'**
   String get unknownError;
 
+  /// No description provided for @errorBadCookies.
+  ///
+  /// In en, this message translates to:
+  /// **'The login could not be read. Log in again.'**
+  String get errorBadCookies;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the internet. Check your connection and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is private or needs a login. Log in with an account that has access.'**
+  String get errorLoginRequired;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Content not found. It may have been deleted, or the link is wrong.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorRegionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The site does not provide this content. It may be deleted, or blocked for your region or network.'**
+  String get errorRegionBlocked;
+
+  /// No description provided for @errorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'TikTok refused the request. Wait a little and try again; if it keeps happening, log in again.'**
+  String get errorRejected;
+
+  /// No description provided for @errorUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is not supported. Try the link of the video\'s own page.'**
+  String get errorUnsupported;
+
+  /// No description provided for @errorExtractionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The TikTok page could not be read. Log in again, or try again later; the engine updates itself.'**
+  String get errorExtractionFailed;
+
+  /// No description provided for @errorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video was downloaded but could not be saved to the device. Check your free space.'**
+  String get errorSaveFailed;
+
+  /// No description provided for @errorUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine could not be updated. Check your internet connection and try again.'**
+  String get errorUpdateFailed;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected error: {detail}'**
+  String errorUnexpected(String detail);
+
   /// No description provided for @sectionCookies.
   ///
   /// In en, this message translates to:
-  /// **'Cookies'**
+  /// **'TikTok login'**
   String get sectionCookies;
 
   /// No description provided for @sectionDownloadLocation.
@@ -539,31 +689,25 @@ abstract class AppLocalizations {
   /// No description provided for @reimportCookiesItem.
   ///
   /// In en, this message translates to:
-  /// **'Re-import cookies'**
+  /// **'Import cookies.txt'**
   String get reimportCookiesItem;
 
   /// No description provided for @reimportCookiesItemSub.
   ///
   /// In en, this message translates to:
-  /// **'Pick a fresh cookies.txt file'**
+  /// **'Takes the login from a browser instead'**
   String get reimportCookiesItemSub;
 
   /// No description provided for @clearCookies.
   ///
   /// In en, this message translates to:
-  /// **'Clear cookies'**
+  /// **'Delete login'**
   String get clearCookies;
-
-  /// No description provided for @clearCookiesSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Returns to onboarding'**
-  String get clearCookiesSub;
 
   /// No description provided for @downloadLocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Files are saved here. Folder selection is not configurable in this version.'**
+  /// **'Tap to open the folder'**
   String get downloadLocationBody;
 
   /// No description provided for @aboutAppName.
@@ -571,12 +715,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TikTok Downloader'**
   String get aboutAppName;
-
-  /// No description provided for @versionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Version {version}'**
-  String versionLabel(String version);
 
   /// No description provided for @engine.
   ///
@@ -587,31 +725,61 @@ abstract class AppLocalizations {
   /// No description provided for @engineSub.
   ///
   /// In en, this message translates to:
-  /// **'yt-dlp via Chaquopy'**
-  String get engineSub;
+  /// **'yt-dlp {version}. Updates itself; tap to look now.'**
+  String engineSub(String version);
+
+  /// No description provided for @engineUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine is already up to date.'**
+  String get engineUpToDate;
+
+  /// No description provided for @engineUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine updated'**
+  String get engineUpdatedTitle;
+
+  /// No description provided for @engineUpdatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'yt-dlp {version} was downloaded. The app must restart to use it.'**
+  String engineUpdatedBody(String version);
+
+  /// No description provided for @restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get restart;
+
+  /// No description provided for @restartBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads are running. The new engine will be used once they finish and the app is restarted.'**
+  String get restartBusy;
 
   /// No description provided for @clearCookiesDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Clear cookies?'**
+  /// **'Delete the login?'**
   String get clearCookiesDialogTitle;
 
   /// No description provided for @clearCookiesDialogBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll need to import cookies again before downloading. Existing downloads in your Downloads folder are not affected.'**
+  /// **'The login is deleted from this app and you return to the start screen. Public content can still be downloaded. Your downloaded files are not affected.'**
   String get clearCookiesDialogBody;
 
   /// No description provided for @clear.
   ///
   /// In en, this message translates to:
-  /// **'Clear'**
+  /// **'Delete'**
   String get clear;
 
   /// No description provided for @clearCookiesFailed.
   ///
   /// In en, this message translates to:
-  /// **'Failed to clear cookies: {error}'**
+  /// **'The login could not be deleted: {error}'**
   String clearCookiesFailed(String error);
 
   /// No description provided for @language.
@@ -641,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusSkipped.
   ///
   /// In en, this message translates to:
-  /// **'Skipped'**
+  /// **'Already saved'**
   String get statusSkipped;
 
   /// No description provided for @statusFailed.
@@ -662,6 +830,12 @@ abstract class AppLocalizations {
   /// **'Downloading'**
   String get statusDownloading;
 
+  /// No description provided for @statusWaitingNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for internet'**
+  String get statusWaitingNetwork;
+
   /// No description provided for @statusPaused.
   ///
   /// In en, this message translates to:
@@ -679,6 +853,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get statusDone;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @clipboardHasNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no link on the clipboard.'**
+  String get clipboardHasNoLink;
+
+  /// No description provided for @videosSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'videos saved'**
+  String get videosSaved;
+
+  /// No description provided for @countSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already saved'**
+  String countSkipped(int count);
+
+  /// No description provided for @countFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} failed'**
+  String countFailed(int count);
+
+  /// No description provided for @openDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Open downloads'**
+  String get openDownloads;
+
+  /// No description provided for @openDownloadsYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Look in the folder Download/TikTok Downloader of your files app.'**
+  String get openDownloadsYourself;
+
+  /// No description provided for @fileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was not found. It may have been deleted or moved to another folder.'**
+  String get fileNotFound;
+
+  /// No description provided for @storageNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving videos needs the storage permission.'**
+  String get storageNeeded;
+
+  /// No description provided for @notDownloadedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get notDownloadedTitle;
+
+  /// No description provided for @howItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How does it work?'**
+  String get howItWorks;
+
+  /// No description provided for @howItWorksSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the short exercise again'**
+  String get howItWorksSub;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get next;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @tourShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Share'**
+  String get tourShareTitle;
+
+  /// No description provided for @tourShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On a video you like, tap Share and then TikTok Downloader. You can try it here.'**
+  String get tourShareBody;
+
+  /// No description provided for @tourShareDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The link is here'**
+  String get tourShareDoneTitle;
+
+  /// No description provided for @tourShareDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no need to copy and paste. The link of a profile or collection brings all of its videos. Videos of other sites download the same way.'**
+  String get tourShareDoneBody;
+
+  /// No description provided for @tourShareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get tourShareButton;
+
+  /// No description provided for @tourPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what you want'**
+  String get tourPickTitle;
+
+  /// No description provided for @tourPickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap covers to choose them or leave them out, then tap Start.'**
+  String get tourPickBody;
+
+  /// No description provided for @tourRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The covers get their colour'**
+  String get tourRunTitle;
+
+  /// No description provided for @tourRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'As the colour rises, the video comes in. In a real download you can turn the screen off or use another app.'**
+  String get tourRunBody;
+
+  /// No description provided for @tourDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That is all'**
+  String get tourDoneTitle;
+
+  /// No description provided for @tourDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The files are saved in the folder Download/TikTok Downloader. Tap a saved cover to open its video.'**
+  String get tourDoneBody;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you need to log in?'**
+  String get loginTitle;
+
+  /// No description provided for @loginNotNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a login'**
+  String get loginNotNeeded;
+
+  /// No description provided for @loginNotNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Public videos, photo posts and profiles'**
+  String get loginNotNeededBody;
+
+  /// No description provided for @loginNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'With a login'**
+  String get loginNeeded;
+
+  /// No description provided for @loginNeededBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections as well, and everything that only your account can see'**
+  String get loginNeededBody;
+
+  /// No description provided for @sectionFeel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and vibration'**
+  String get sectionFeel;
+
+  /// No description provided for @sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get sounds;
+
+  /// No description provided for @soundsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'In the app and when a download is finished. Silent when your phone is.'**
+  String get soundsSub;
+
+  /// No description provided for @haptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get haptics;
+
+  /// No description provided for @hapticsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When choosing, starting and finishing'**
+  String get hapticsSub;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the phone'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licences'**
+  String get licenses;
+
+  /// No description provided for @noVideosFoundBodyOther.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos were found behind this link.'**
+  String get noVideosFoundBodyOther;
+
+  /// No description provided for @pasteLinkFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a video link first.'**
+  String get pasteLinkFirst;
+
+  /// No description provided for @notALink.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no link in this text.'**
+  String get notALink;
+
+  /// No description provided for @fetchUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating the engine, then trying again…'**
+  String get fetchUpdating;
+
+  /// No description provided for @clearList.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearList;
+
+  /// No description provided for @clearListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The list could not be cleared: {error}'**
+  String clearListFailed(String error);
+
+  /// No description provided for @errorExtractionFailedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The site could not be read. Try again later; the engine updates itself.'**
+  String get errorExtractionFailedOther;
+
+  /// No description provided for @errorRejectedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The site refused the request. Wait a little and try again. Some sites do not let apps download.'**
+  String get errorRejectedOther;
+
+  /// No description provided for @errorLoginRequiredOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is private, or the site asks for a login. In this app you can only log in to TikTok.'**
+  String get errorLoginRequiredOther;
+
+  /// No description provided for @errorLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live streams cannot be downloaded. Try the recording once it is over.'**
+  String get errorLive;
+
+  /// No description provided for @errorDrm.
+  ///
+  /// In en, this message translates to:
+  /// **'This site protects its videos against copying, so they cannot be downloaded.'**
+  String get errorDrm;
 }
 
 class _AppLocalizationsDelegate

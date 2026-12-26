@@ -8,385 +8,397 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.chaquo.python.Python
+import androidx.core.app.ServiceCompat
 import org.json.JSONObject
 import java.io.File
 
+/**
+ * Downloads what waits in the saved queue (queue_store.py), with or without the
+ * app on screen. The queue is on disk, so ending this service at any moment
+ * only pauses it.
+ */
 class DownloadService : Service() {
     companion object {
-        const val ACTION_START = "com.tevfik.tiktok_downloader.action.START"
-        const val ACTION_CANCEL = "com.tevfik.tiktok_downloader.action.CANCEL"
-        const val ACTION_PAUSE = "com.tevfik.tiktok_downloader.action.PAUSE"
-        const val ACTION_RESET = "com.tevfik.tiktok_downloader.action.RESET"
-        const val EXTRA_VIDEOS_JSON = "videos_json"
+        private const val ACTION_RUN = "com.tevfik.tiktok_downloader.action.RUN"
+        private const val ACTION_PAUSE = "com.tevfik.tiktok_downloader.action.PAUSE"
+        private const val ACTION_CANCEL = "com.tevfik.tiktok_downloader.action.CANCEL"
+        private const val EXTRA_VIDEO_ID = "video_id"
 
-        private const val CHANNEL_ID = "tiktok_downloads"
-        private const val CHANNEL_NAME = "TikTok Downloads"
-        private const val NOTIF_ID = 4711
+        // Known to the Python side: see _stop_request in downloader.py.
+        private const val PAUSE = "pause"
+        private const val CANCEL = "cancel"
+
+        private const val PROGRESS_CHANNEL_ID = "tiktok_downloads"
+
+        // A channel keeps its sound and vibration for good, so there is one for
+        // each choice in the settings. Only the one in use exists. The first is
+        // from before there was a choice.
+        private const val RESULT_CHANNEL_ID = "tiktok_results"
+        private val RESULT_CHANNEL_SUFFIXES = listOf("", "_cue", "_sound", "_vibration", "_quiet")
+
+        private const val PROGRESS_NOTIF_ID = 4711
+        private const val RESULT_NOTIF_ID = 4712
         private const val TAG = "DownloadService"
         private const val NOTIF_THROTTLE_MS = 500L
 
-        @Volatile
-        private var cancelled = false
+        // Longer than any wait between two reports, such as the 10 minutes for
+        // the internet to return. Each report starts it again.
+        private const val WAKE_LOCK_MS = 15 * 60 * 1000L
 
         @Volatile
         var isRunning: Boolean = false
             private set
 
-        fun requestCancel() {
-            cancelled = true
+        @Volatile
+        private var stopRequest: String? = null
+
+        /** Runs what is waiting in the saved queue, or only [videoId]. */
+        @Synchronized
+        fun start(context: Context, videoId: String? = null) {
+            check(!isRunning) { "Downloads are already running" }
+            // Set here and not when the service comes up, so that the app is
+            // told the truth if it asks in between.
+            isRunning = true
+            try {
+                val intent = runIntent(context, videoId)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (t: Throwable) {
+                isRunning = false
+                stopRequest = null
+                throw t
+            }
         }
 
-        fun isCancelled(): Boolean = cancelled
+        fun pause() = requestStop(PAUSE)
+
+        fun cancel() = requestStop(CANCEL)
+
+        private fun requestStop(how: String) {
+            if (isRunning) stopRequest = how
+        }
+
+        /** Takes away the "continue" button of a queue that is being replaced. */
+        fun dismissResult(context: Context) {
+            context.getSystemService(NotificationManager::class.java).cancel(RESULT_NOTIF_ID)
+        }
+
+        /** Where videos are kept until they are complete. */
+        fun unfinishedFiles(context: Context) = File(context.cacheDir, "downloads")
+
+        private fun runIntent(context: Context, videoId: String?) =
+            Intent(context, DownloadService::class.java)
+                .setAction(ACTION_RUN)
+                .putExtra(EXTRA_VIDEO_ID, videoId)
     }
 
-    private var workerThread: Thread? = null
-    private var wakeLock: PowerManager.WakeLock? = null
-    private var lastNotifUpdate = 0L
-    private var lastTitle: String = ""
-    private var lastIndex: Int = 0
-    private var lastTotal: Int = 0
-    private var lastPercent: Int = 0
-    private lateinit var localizedCtx: Context
+    // Everything here is used on the main thread, except where noted.
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var worker: Thread? = null
+    private var latestStartId = 0
+    private var outOfTime = false
+    private var lastNotifUpdate = 0L // worker thread
+    private lateinit var wakeLock: PowerManager.WakeLock
+    private lateinit var texts: Context
+    private val doneSound: Uri by lazy { Uri.parse("android.resource://$packageName/raw/cue_done") }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        localizedCtx = LocalePrefsBridge.localizedContext(this)
-        createChannel()
+        texts = LocalePrefsBridge.localizedContext(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TikTokDownloader::Queue")
+            .apply { setReferenceCounted(false) }
+        createChannels()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        Log.i(TAG, "onStartCommand action=$action running=$isRunning")
-        if (action == ACTION_CANCEL || action == ACTION_PAUSE) {
-            cancelled = true
-            Log.i(TAG, "cancel requested via intent")
-            return START_NOT_STICKY
+        Log.i(TAG, "onStartCommand action=${intent?.action} flags=$flags working=${worker != null}")
+        latestStartId = startId
+        when (intent?.action) {
+            ACTION_PAUSE -> pause()
+            ACTION_CANCEL -> cancel()
+            ACTION_RUN -> if (worker == null) run(intent.getStringExtra(EXTRA_VIDEO_ID))
         }
-        if (action == ACTION_RESET) {
-            // Force-clear stale flags so a subsequent START can begin a fresh
-            // queue. A terminated Thread instance still satisfies `!= null`
-            // but reports `isAlive = false`, so we check both explicitly and
-            // allow reset whenever the worker is either gone or finished.
-            val workerDead = workerThread == null || !workerThread!!.isAlive
-            if (workerDead) {
-                isRunning = false
-                cancelled = false
-                workerThread = null
-                Log.i(TAG, "state reset (worker dead or absent)")
-            } else {
-                Log.w(TAG, "RESET ignored: worker thread is still alive")
-            }
-            return START_NOT_STICKY
-        }
+        if (worker == null) stopSelf(startId)
+        // Android starts the service again with the same intent if it had to
+        // kill the app. A pause or a finished queue ends that.
+        return if (intent?.action == ACTION_RUN) START_REDELIVER_INTENT else START_NOT_STICKY
+    }
 
-        val json = intent?.getStringExtra(EXTRA_VIDEOS_JSON)
-        if (json.isNullOrBlank()) {
-            Log.w(TAG, "no videos JSON; stopping")
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        // If isRunning is set but the worker thread is dead/missing, the prior
-        // queue finished or was killed without running its `finally`. Treat
-        // the static flag as stale and reset it so this START isn't dropped.
-        val workerDead = workerThread == null || !workerThread!!.isAlive
-        if (isRunning && workerDead) {
-            Log.w(TAG, "stale isRunning=true with dead/absent worker; resetting")
-            isRunning = false
-            cancelled = false
-            workerThread = null
-        }
-
-        if (isRunning && !workerDead) {
-            Log.w(TAG, "ignoring start while running")
-            return START_NOT_STICKY
-        }
-
-        cancelled = false
+    private fun run(videoId: String?) {
         isRunning = true
-
-        val initialNotif = buildNotification(
-            localizedCtx.getString(R.string.notif_preparing),
-            0,
-            0,
-            indeterminate = true
-        )
+        dismissResult(this)
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIF_ID,
-                    initialNotif,
+            ServiceCompat.startForeground(
+                this,
+                PROGRESS_NOTIF_ID,
+                progressNotification(texts.getString(R.string.notif_preparing), null),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                )
-            } else {
-                startForeground(NOTIF_ID, initialNotif)
-            }
-            Log.i(TAG, "startForeground succeeded channel=$CHANNEL_ID notifId=$NOTIF_ID")
-        } catch (t: Throwable) {
-            Log.e(TAG, "startForeground failed", t)
-        }
-
-        acquireWakeLock()
-
-        workerThread = Thread({
-            try {
-                runQueue(json)
-            } finally {
-                // Belt-and-suspenders cleanup so the worker reference is
-                // always nulled out — covers any path that bypasses
-                // runQueue's own finally (e.g. an Error thrown before entry).
-                isRunning = false
-                workerThread = null
-            }
-        }, "DownloadService-Worker").also {
-            it.isDaemon = true
-            it.start()
-        }
-
-        return START_NOT_STICKY
-    }
-
-    private fun runQueue(json: String) {
-        var totalForFailure = 0
-        try {
-            totalForFailure = countVideos(json)
-            Log.i(TAG, "runQueue start total=$totalForFailure")
-            val cacheDir = File(applicationContext.cacheDir, "downloads").apply { mkdirs() }
-            val idsFile = File(applicationContext.filesDir, "downloaded_ids.txt")
-
-            val py = Python.getInstance()
-            val module = py.getModule("ytdlp_runner")
-
-            val progressReporter = ServiceProgressReporter { onProgressEvent(it) }
-            val queueReporter = ServiceProgressReporter { onProgressEvent(it) }
-            val cancelCheck = CancelCheck()
-            val storageHelper = FileStorageHelper.PythonBridge(applicationContext)
-
-            // Best-effort: seed ledger from MediaStore so reinstalls don't re-download.
-            try {
-                val existing = FileStorageHelper.listExistingDownloadedIds(applicationContext)
-                if (existing.isNotEmpty() && !idsFile.exists()) {
-                    idsFile.parentFile?.mkdirs()
-                    idsFile.writeText(existing.joinToString("\n") + "\n")
+                } else {
+                    0
                 }
-            } catch (t: Throwable) {
-                Log.w(TAG, "ledger seed failed", t)
-            }
-
-            // Pass `json` (String) straight through; the Python side parses it.
-            module.callAttr(
-                "start_queue",
-                json,
-                cacheDir.absolutePath,
-                idsFile.absolutePath,
-                progressReporter,
-                queueReporter,
-                cancelCheck,
-                storageHelper
             )
-            Log.i(TAG, "runQueue end ok")
         } catch (t: Throwable) {
-            Log.e(TAG, "queue run failed", t)
-            val trace = t.stackTraceToString().take(800)
-            val errorMessage = "${t.message ?: "Queue failed"}\n$trace"
-            PythonBridge.emitDownloadEvent(
-                mapOf(
-                    "videoId" to "",
-                    "index" to 0,
-                    "total" to totalForFailure,
-                    "percent" to 0,
-                    "status" to "error",
-                    "error" to errorMessage,
-                    "title" to ""
-                )
-            )
-            // Always unstick the UI by emitting a queue_finished event.
-            PythonBridge.emitDownloadEvent(
-                mapOf(
-                    "videoId" to "",
-                    "index" to totalForFailure,
-                    "total" to totalForFailure,
-                    "percent" to 100,
-                    "status" to "queue_finished",
-                    "error" to null,
-                    "title" to "",
-                    "completed" to 0,
-                    "skipped" to 0,
-                    "errors" to 1,
-                    "cancelled" to 0
-                )
-            )
-        } finally {
+            // Android may refuse this while the app is not on screen, for
+            // example after it had killed the app.
+            Log.w(TAG, "not allowed to run in the background", t)
             isRunning = false
-            cancelled = false
-            releaseWakeLock()
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-        }
-    }
-
-    private fun countVideos(json: String): Int {
-        return try {
-            org.json.JSONArray(json).length()
-        } catch (_: Throwable) {
-            0
-        }
-    }
-
-    fun onProgressEvent(event: Map<String, Any?>) {
-        PythonBridge.emitDownloadEvent(event)
-
-        val status = event["status"] as? String
-        val title = (event["title"] as? String) ?: lastTitle
-        val index = (event["index"] as? Number)?.toInt() ?: lastIndex
-        val total = (event["total"] as? Number)?.toInt() ?: lastTotal
-        val percent = (event["percent"] as? Number)?.toInt() ?: lastPercent
-
-        lastTitle = title
-        lastIndex = index
-        lastTotal = total
-        lastPercent = percent
-
-        val now = System.currentTimeMillis()
-        val isMilestone = status != null && status != "downloading"
-        if (!isMilestone && now - lastNotifUpdate < NOTIF_THROTTLE_MS) return
-        lastNotifUpdate = now
-
-        if (status == "queue_finished") {
-            val done = (event["completed"] as? Number)?.toInt() ?: 0
-            val errors = (event["errors"] as? Number)?.toInt() ?: 0
-            val skipped = (event["skipped"] as? Number)?.toInt() ?: 0
-            updateNotification(
-                localizedCtx.getString(R.string.notif_done, done, skipped, errors),
-                percent = 100,
-                total = 100,
-                indeterminate = false
-            )
+            stopRequest = null
+            showResult(texts.getString(R.string.notif_interrupted), canContinue = true)
             return
         }
+        renewWakeLock()
+        worker = Thread({
+            val end = try {
+                runQueue(videoId)
+            } catch (t: Throwable) {
+                Log.e(TAG, "queue run failed", t)
+                report(mapOf("videoId" to "", "status" to "error", "error" to t.message))
+                null
+            }
+            mainHandler.post { finish(end) }
+        }, "DownloadService-Worker").also { it.start() }
+    }
 
-        val displayTotal = if (total > 0) total else 1
-        val displayIndex = (index + 1).coerceAtMost(displayTotal)
-        val body = if (title.isNotEmpty()) {
-            localizedCtx.getString(
-                R.string.notif_downloading_with_title,
-                displayIndex,
-                displayTotal,
-                title
-            )
+    /** On the worker thread. Returns the closing report of the queue. */
+    private fun runQueue(videoId: String?): Map<String, Any?>? {
+        val idsFile = File(filesDir, "downloaded_ids.txt")
+        // Best-effort: seed the ledger from MediaStore so reinstalls don't re-download.
+        if (!idsFile.exists()) {
+            val existing = FileStorageHelper.listExistingDownloadedIds(applicationContext)
+            if (existing.isNotEmpty()) {
+                idsFile.writeText(existing.joinToString("\n") + "\n")
+            }
+        }
+
+        var end: Map<String, Any?>? = null
+        PythonBridge.python(this).getModule("ytdlp_runner").callAttr(
+            "run_queue",
+            videoId,
+            PythonBridge.ffmpegPath(this),
+            unfinishedFiles(this).absolutePath,
+            idsFile.absolutePath,
+            Reporter { event ->
+                if (event["status"] == "queue_finished") end = event else report(event)
+            },
+            StopCheck(),
+            FileStorageHelper.PythonBridge(applicationContext)
+        )
+        return end
+    }
+
+    /** On the worker thread. */
+    private fun report(event: Map<String, Any?>) {
+        renewWakeLock()
+        PythonBridge.emitDownloadEvent(event)
+
+        val waitingForNetwork = event["status"] == "waiting_network"
+        val now = System.currentTimeMillis()
+        if (!waitingForNetwork && now - lastNotifUpdate < NOTIF_THROTTLE_MS) return
+        // Always show what comes after the wait.
+        lastNotifUpdate = if (waitingForNetwork) 0 else now
+
+        val total = (event["total"] as? Int) ?: return
+        val title = texts.getString(
+            R.string.notif_downloading, ((event["index"] as? Int) ?: 0) + 1, total
+        )
+        val text = if (waitingForNetwork) {
+            texts.getString(R.string.notif_waiting_network)
         } else {
-            localizedCtx.getString(
-                R.string.notif_downloading_no_title,
-                displayIndex,
-                displayTotal
-            )
+            event["title"] as String
         }
-        updateNotification(body, percent.coerceIn(0, 100), 100, indeterminate = false)
-    }
-
-    private fun updateNotification(text: String, percent: Int, total: Int, indeterminate: Boolean) {
-        val notif = buildNotification(text, percent, total, indeterminate)
-        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        mgr.notify(NOTIF_ID, notif)
-    }
-
-    private fun buildNotification(
-        text: String,
-        progress: Int,
-        max: Int,
-        indeterminate: Boolean
-    ): Notification {
-        val contentIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val contentPi = PendingIntent.getActivity(this, 0, contentIntent, piFlags)
-
-        val cancelIntent = Intent(this, DownloadService::class.java).apply {
-            action = ACTION_CANCEL
-        }
-        val cancelPi = PendingIntent.getService(this, 1, cancelIntent, piFlags)
-
-        val smallIcon = applicationInfo.icon
-            .takeIf { it != 0 }
-            ?: android.R.drawable.stat_sys_download
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(localizedCtx.getString(R.string.notif_app_title))
-            .setContentText(text)
-            .setSmallIcon(smallIcon)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setContentIntent(contentPi)
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                localizedCtx.getString(R.string.notif_cancel),
-                cancelPi
-            )
-
-        if (max > 0) builder.setProgress(max, progress, indeterminate)
-        return builder.build()
-    }
-
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = localizedCtx.getString(R.string.notif_channel_desc)
-            setShowBadge(false)
-        }
-        mgr.createNotificationChannel(channel)
-    }
-
-    private fun acquireWakeLock() {
-        try {
-            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-            val lock = pm.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                "TikTokDownloader::Queue"
-            )
-            lock.setReferenceCounted(false)
-            lock.acquire(60 * 60 * 1000L /* 1h timeout */)
-            wakeLock = lock
-        } catch (t: Throwable) {
-            Log.w(TAG, "wake lock acquire failed", t)
+        val percent = if (waitingForNetwork) null else event["percent"] as Int
+        mainHandler.post {
+            // Once stopped, this would bring back a notification nobody removes.
+            if (worker != null && !outOfTime) {
+                notify(PROGRESS_NOTIF_ID, progressNotification(text, percent, title))
+            }
         }
     }
 
-    private fun releaseWakeLock() {
-        try {
-            wakeLock?.takeIf { it.isHeld }?.release()
-        } catch (t: Throwable) {
-            Log.w(TAG, "wake lock release failed", t)
-        }
-        wakeLock = null
+    /** The worker is done: let go of everything before the app is told so. */
+    private fun finish(end: Map<String, Any?>?) {
+        Log.i(TAG, "finished: $end")
+        val cancelled = stopRequest == CANCEL
+        worker = null
+        stopRequest = null
+        isRunning = false
+        if (wakeLock.isHeld) wakeLock.release()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        if (!cancelled && !MainActivity.isVisible) showResultOf(end)
+        PythonBridge.emitDownloadEvent(end ?: mapOf("videoId" to "", "status" to "queue_finished"))
+        // Not if another start is already on its way.
+        stopSelf(latestStartId)
+    }
+
+    /**
+     * Android 15 allows a service like this 6 hours a day without the app being
+     * opened, and crashes the app if it does not end within seconds after that.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "out of background time")
+        outOfTime = true
+        pause()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     override fun onDestroy() {
-        cancelled = true
-        isRunning = false
-        releaseWakeLock()
+        // The worker, if any, still calls finish().
+        if (worker != null) pause()
         super.onDestroy()
     }
 
-    /** Python checks via `cancel_check.is_cancelled()`. */
-    class CancelCheck {
+    // -- notifications --------------------------------------------------------
+
+    private fun showResultOf(end: Map<String, Any?>?) {
+        val waiting = (end?.get("waiting") as? Int) ?: 0
+        when {
+            // Opening the app is what gives it new background time.
+            outOfTime -> showResult(
+                texts.getString(R.string.notif_out_of_time, waiting), canContinue = false
+            )
+            end == null || end["stopReason"] != null -> showResult(
+                texts.getString(R.string.notif_stopped), canContinue = false
+            )
+            waiting > 0 -> showResult(
+                texts.getString(R.string.notif_paused, waiting), canContinue = true
+            )
+            else -> showResult(
+                texts.getString(
+                    R.string.notif_done, end["completed"], end["skipped"], end["errors"]
+                ),
+                canContinue = false
+            )
+        }
+    }
+
+    private fun showResult(text: String, canContinue: Boolean) {
+        val builder = notification(updateResultChannel(), text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            // From Android 8 on, the channel decides about these two.
+            .setSound(doneSound.takeIf { LocalePrefsBridge.soundsOn(this) })
+            .setVibrate(Cues.DONE_PATTERN.takeIf { LocalePrefsBridge.hapticsOn(this) })
+        if (canContinue) {
+            val run = runIntent(this, null)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                PendingIntent.getForegroundService(this, 3, run, flags)
+            } else {
+                PendingIntent.getService(this, 3, run, flags)
+            }
+            builder.addAction(0, texts.getString(R.string.notif_continue), pending)
+        }
+        notify(RESULT_NOTIF_ID, builder.build())
+    }
+
+    /** Without [percent] the bar only shows that something is going on. */
+    private fun progressNotification(
+        text: String,
+        percent: Int?,
+        title: String = texts.getString(R.string.notif_app_title)
+    ): Notification =
+        notification(PROGRESS_CHANNEL_ID, text)
+            .setContentTitle(title)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setProgress(100, percent ?: 0, percent == null)
+            .addAction(0, texts.getString(R.string.notif_pause), serviceButton(1, ACTION_PAUSE))
+            .addAction(0, texts.getString(R.string.notif_cancel), serviceButton(2, ACTION_CANCEL))
+            .build()
+
+    private fun notification(channelId: String, text: String): NotificationCompat.Builder {
+        val openApp = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return NotificationCompat.Builder(this, channelId)
+            .setContentTitle(texts.getString(R.string.notif_app_title))
+            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(getColor(R.color.accent))
+            .setContentIntent(
+                PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_IMMUTABLE)
+            )
+    }
+
+    private fun serviceButton(requestCode: Int, action: String): PendingIntent =
+        PendingIntent.getService(
+            this,
+            requestCode,
+            Intent(this, DownloadService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun notify(id: Int, notification: Notification) {
+        getSystemService(NotificationManager::class.java).notify(id, notification)
+    }
+
+    private fun createChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val progress = NotificationChannel(
+            PROGRESS_CHANNEL_ID,
+            texts.getString(R.string.notif_channel_progress),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = texts.getString(R.string.notif_channel_desc)
+            setShowBadge(false)
+        }
+        // For an existing channel this only updates the texts.
+        getSystemService(NotificationManager::class.java).createNotificationChannel(progress)
+        updateResultChannel()
+    }
+
+    /** Returns the channel that sounds and vibrates as chosen in the settings. */
+    private fun updateResultChannel(): String {
+        val sounds = LocalePrefsBridge.soundsOn(this)
+        val haptics = LocalePrefsBridge.hapticsOn(this)
+        val id = RESULT_CHANNEL_ID + when {
+            sounds && haptics -> "_cue"
+            sounds -> "_sound"
+            haptics -> "_vibration"
+            else -> "_quiet"
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return id
+        val manager = getSystemService(NotificationManager::class.java)
+        val others = RESULT_CHANNEL_SUFFIXES.map { RESULT_CHANNEL_ID + it } - id
+        // Whoever has switched off the one before does not want this one either.
+        val importance = others.firstNotNullOfOrNull { manager.getNotificationChannel(it) }
+            ?.importance ?: NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel(
+            id, texts.getString(R.string.notif_channel_result), importance
+        ).apply {
+            setSound(doneSound.takeIf { sounds }, Cues.NOTIFICATION_SOUND)
+            enableVibration(haptics)
+            if (haptics) vibrationPattern = Cues.DONE_PATTERN
+        }
+        manager.createNotificationChannel(channel)
+        others.forEach(manager::deleteNotificationChannel)
+        return id
+    }
+
+    private fun renewWakeLock() {
+        wakeLock.acquire(WAKE_LOCK_MS)
+    }
+
+    /** Python asks this before each request and while a file comes in. */
+    class StopCheck {
         @Suppress("unused")
-        fun is_cancelled(): Boolean = isCancelled()
+        fun requested(): String? = stopRequest
     }
 
     /**
@@ -395,48 +407,13 @@ class DownloadService : Service() {
      * auto-convert Python dicts to java.util.Map for loosely typed params, so
      * a string is the unambiguous wire format.
      */
-    class ServiceProgressReporter(private val sink: (Map<String, Any?>) -> Unit) {
+    class Reporter(private val sink: (Map<String, Any?>) -> Unit) {
         @Suppress("unused")
-        fun report(payloadJson: String?) {
-            if (payloadJson.isNullOrBlank()) return
-            val map = try {
-                parseEventJson(payloadJson)
-            } catch (t: Throwable) {
-                Log.w("DownloadService", "report parse failed: ${t.message}")
-                mapOf(
-                    "videoId" to "",
-                    "index" to 0,
-                    "total" to 0,
-                    "percent" to 0,
-                    "status" to "error",
-                    "error" to "Bad event payload: ${t.message}",
-                    "title" to ""
-                )
-            }
-            sink(map)
-        }
-
-        private fun parseEventJson(payloadJson: String): Map<String, Any?> {
-            val obj = JSONObject(payloadJson)
-            fun s(key: String): String? =
-                if (obj.has(key) && !obj.isNull(key)) obj.optString(key, "") else null
-            fun i(key: String): Int? =
-                if (obj.has(key) && !obj.isNull(key)) obj.optInt(key, 0) else null
-
-            val out = HashMap<String, Any?>(10)
-            out["videoId"] = s("videoId") ?: ""
-            out["title"] = s("title") ?: ""
-            out["status"] = s("status") ?: "queued"
-            out["error"] = s("error")
-            out["index"] = i("index") ?: 0
-            out["total"] = i("total") ?: 0
-            out["percent"] = i("percent") ?: 0
-            // queue_finished extras — only present on terminal event.
-            i("completed")?.let { out["completed"] = it }
-            i("skipped")?.let { out["skipped"] = it }
-            i("errors")?.let { out["errors"] = it }
-            i("cancelled")?.let { out["cancelled"] = it }
-            return out
+        fun report(payloadJson: String) {
+            val json = JSONObject(payloadJson)
+            sink(json.keys().asSequence().associateWith { key ->
+                json.get(key).takeUnless { it == JSONObject.NULL }
+            })
         }
     }
 }

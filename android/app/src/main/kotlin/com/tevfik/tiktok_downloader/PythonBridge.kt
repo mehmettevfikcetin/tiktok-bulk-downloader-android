@@ -1,5 +1,6 @@
 package com.tevfik.tiktok_downloader
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -11,8 +12,7 @@ import com.chaquo.python.android.AndroidPlatform
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
-import org.json.JSONArray
-import org.json.JSONObject
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 object PythonBridge {
@@ -22,6 +22,12 @@ object PythonBridge {
         "com.tevfik.tiktok_downloader/download_progress"
     private const val TAG = "PythonBridge"
     private val executor = Executors.newSingleThreadExecutor()
+
+    // Apart, because fetching a long list keeps the other one busy for minutes.
+    private val queueExecutor = Executors.newSingleThreadExecutor()
+
+    // So that looking for a newer yt-dlp keeps nobody waiting.
+    private val engineExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
@@ -30,14 +36,17 @@ object PythonBridge {
     @Volatile
     private var downloadProgressSink: EventChannel.EventSink? = null
 
-    private var appContext: Context? = null
-
+    /**
+     * Python tells it how many videos of a list were found so far, or -1 when
+     * it has to look for a newer yt-dlp first.
+     */
     class ProgressReporter {
-        fun report(message: String) {
+        @Suppress("unused")
+        fun report(count: Int) {
             val sink = progressSink ?: return
             mainHandler.post {
                 try {
-                    sink.success(message)
+                    sink.success(count)
                 } catch (t: Throwable) {
                     Log.w(TAG, "progress sink failed: ${t.message}")
                 }
@@ -56,13 +65,36 @@ object PythonBridge {
         }
     }
 
-    fun register(flutterEngine: FlutterEngine, context: Context) {
+    /** The download service may need Python without the app having been opened. */
+    @Synchronized
+    fun python(context: Context): Python {
         if (!Python.isStarted()) {
-            Python.start(AndroidPlatform(context))
+            Python.start(AndroidPlatform(context.applicationContext))
         }
-        appContext = context.applicationContext
+        return Python.getInstance()
+    }
 
-        val nativeLibDir = context.applicationInfo.nativeLibraryDir
+    fun ffmpegPath(context: Context) =
+        "${context.applicationInfo.nativeLibraryDir}/libffmpeg.so"
+
+    fun register(flutterEngine: FlutterEngine, context: Context) {
+        val appContext = context.applicationContext
+        python(appContext)
+        // Loading yt-dlp takes seconds: done now, the first link need not wait.
+        executor.execute {
+            try {
+                val runner = Python.getInstance().getModule("ytdlp_runner")
+                engineExecutor.execute {
+                    try {
+                        runner.callAttr("update_engine_if_due")
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "looking for a newer yt-dlp failed", t)
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "yt-dlp does not load", t)
+            }
+        }
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, PROGRESS_CHANNEL)
             .setStreamHandler(object : EventChannel.StreamHandler {
@@ -95,13 +127,20 @@ object PythonBridge {
                             .callAttr("get_ytdlp_version")
                             .toString()
                     }
-                    "initFfmpeg" -> runOnExecutor(result) {
-                        val ffmpegPath = "$nativeLibDir/libffmpeg.so"
-                        Log.i(TAG, "initFfmpeg: $ffmpegPath")
+                    // Answers with the version to be used after a restart, or
+                    // null when the current one is the latest.
+                    "updateEngine" -> runOnExecutor(result) {
                         Python.getInstance()
                             .getModule("ytdlp_runner")
-                            .callAttr("set_ffmpeg_location", ffmpegPath)
-                            .toString()
+                            .callAttr("update_engine")
+                            ?.toString()
+                    }
+                    "restartApp" -> {
+                        if (DownloadService.isRunning) {
+                            result.error("BUSY", "Downloads are running", null)
+                        } else {
+                            restartApp(appContext)
+                        }
                     }
                     "setCookiePath" -> {
                         val path = call.argument<String>("path")
@@ -120,155 +159,127 @@ object PythonBridge {
                             }
                         }
                     }
-                    "testDownload" -> {
-                        val url = call.argument<String>("url")
-                        val outputDir = call.argument<String>("outputDir")
-                        if (url == null || outputDir == null) {
-                            result.error(
-                                "BAD_ARGS",
-                                "url and outputDir are required",
-                                null
-                            )
-                        } else {
-                            runOnExecutor(result) {
-                                Python.getInstance()
-                                    .getModule("ytdlp_runner")
-                                    .callAttr("test_download", url, outputDir)
-                                    .toString()
-                            }
-                        }
-                    }
                     "fetchLinks" -> {
                         val url = call.argument<String>("url")
                         if (url == null) {
                             result.error("BAD_ARGS", "url is required", null)
                         } else {
+                            // The list is about to be replaced.
+                            DownloadService.dismissResult(appContext)
                             runOnExecutor(result) {
-                                val reporter = ProgressReporter()
-                                val pyResult = Python.getInstance()
+                                Python.getInstance()
                                     .getModule("ytdlp_runner")
-                                    .callAttr("fetch_links", url, reporter)
-                                convertVideoList(pyResult)
+                                    .callAttr("fetch_links", url, ProgressReporter())
+                                    .toString()
                             }
                         }
+                    }
+                    // The saved list with its results, and whether it is
+                    // being downloaded at the moment. The first time that a
+                    // window asks, a list that is over is dropped, unless it
+                    // was open just now, before an update.
+                    "loadQueue" -> runOnExecutor(result, queueExecutor) {
+                        val running = DownloadService.isRunning
+                        val opening = call.argument<Boolean>("opening") == true &&
+                            !AppUpdater.takeKeepList(appContext)
+                        mapOf(
+                            "running" to running,
+                            "queue" to queueStore().callAttr("load", opening, running).toString()
+                        )
                     }
                     "startDownloads" -> {
-                        @Suppress("UNCHECKED_CAST")
-                        val videos = call.argument<List<Map<String, Any?>>>("videos")
-                        if (videos == null || videos.isEmpty()) {
-                            result.error("BAD_ARGS", "videos is required", null)
+                        val ids = call.argument<List<String>>("ids")
+                        if (ids == null) {
+                            result.error("BAD_ARGS", "ids are required", null)
                         } else {
-                            try {
-                                startDownloadService(context.applicationContext, videos)
-                                result.success(null)
-                            } catch (t: Throwable) {
-                                Log.e(TAG, "startDownloads failed", t)
-                                result.error(
-                                    "START_FAILED",
-                                    t.message ?: "Failed to start service",
-                                    t.stackTraceToString()
-                                )
+                            startQueue(result, appContext) {
+                                it.callAttr("start", ids.toTypedArray())
                             }
                         }
                     }
-                    "cancelDownloads" -> {
-                        // Set the cancel flag synchronously first — the worker
-                        // thread polls it, no Intent delivery required. Then
-                        // best-effort fire an Intent in case the worker is
-                        // blocked inside startService re-entry checks.
-                        DownloadService.requestCancel()
-                        try {
-                            val intent = Intent(
-                                context.applicationContext,
-                                DownloadService::class.java
-                            ).apply { action = DownloadService.ACTION_CANCEL }
-                            context.applicationContext.startService(intent)
-                        } catch (t: Throwable) {
-                            Log.w(TAG, "cancel intent failed (flag already set): ${t.message}")
+                    "resumeDownloads" -> startQueue(result, appContext) {
+                        it.callAttr("resume")
+                    }
+                    "retryFailedDownloads" -> startQueue(result, appContext) {
+                        it.callAttr("retry_failed")
+                    }
+                    "retryDownload" -> {
+                        val id = call.argument<String>("id")
+                        if (id == null) {
+                            result.error("BAD_ARGS", "id is required", null)
+                        } else {
+                            ifItCanSave(result, appContext) {
+                                runOnExecutor(result, queueExecutor) {
+                                    DownloadService.start(appContext, id)
+                                }
+                            }
                         }
-                        result.success(null)
                     }
                     "pauseDownloads" -> {
-                        // Phase 5 treats pause == cancel (queue-level stop).
-                        // True pause/resume is Phase 6.
-                        DownloadService.requestCancel()
-                        try {
-                            val intent = Intent(
-                                context.applicationContext,
-                                DownloadService::class.java
-                            ).apply { action = DownloadService.ACTION_PAUSE }
-                            context.applicationContext.startService(intent)
-                        } catch (t: Throwable) {
-                            Log.w(TAG, "pause intent failed (flag already set): ${t.message}")
-                        }
+                        DownloadService.pause()
                         result.success(null)
                     }
-                    "isDownloadServiceRunning" -> {
-                        result.success(DownloadService.isRunning)
+                    "cancelDownloads" -> runOnExecutor(result, queueExecutor) {
+                        if (DownloadService.isRunning) {
+                            DownloadService.cancel()
+                        } else {
+                            DownloadService.dismissResult(appContext)
+                            queueStore().callAttr("cancel")
+                            DownloadService.unfinishedFiles(appContext).deleteRecursively()
+                        }
+                    }
+                    "clearQueue" -> runOnExecutor(result, queueExecutor) {
+                        check(!DownloadService.isRunning) { "Downloads are running" }
+                        DownloadService.dismissResult(appContext)
+                        queueStore().callAttr("clear")
+                        DownloadService.unfinishedFiles(appContext).deleteRecursively()
                     }
                     else -> result.notImplemented()
                 }
             }
     }
 
-    private fun startDownloadService(ctx: Context, videos: List<Map<String, Any?>>) {
-        // Best-effort: clear any stale `isRunning` flag left behind by a
-        // previously crashed/killed service before issuing START. Wrapped in
-        // try/catch because Android 8+ background-start restrictions can
-        // reject a plain startService — in that case the static state was
-        // already clean (no live service), so the START below is safe.
-        try {
-            val resetIntent = Intent(ctx, DownloadService::class.java).apply {
-                action = DownloadService.ACTION_RESET
-            }
-            ctx.startService(resetIntent)
-        } catch (t: Throwable) {
-            Log.w(TAG, "reset intent failed (state likely already clean): ${t.message}")
-        }
+    private fun queueStore(): PyObject =
+        Python.getInstance().getModule("queue_store").callAttr("default")
 
-        val arr = JSONArray()
-        for (v in videos) {
-            val obj = JSONObject()
-            obj.put("id", v["id"]?.toString().orEmpty())
-            obj.put("url", v["url"]?.toString().orEmpty())
-            obj.put("title", v["title"]?.toString().orEmpty())
-            arr.put(obj)
+    /** Lets [choose] decide which videos wait, and downloads those. */
+    private fun startQueue(
+        result: MethodChannel.Result,
+        context: Context,
+        choose: (PyObject) -> Unit
+    ) = ifItCanSave(result, context) {
+        runOnExecutor(result, queueExecutor) {
+            check(!DownloadService.isRunning) { "Downloads are already running" }
+            choose(queueStore())
+            DownloadService.start(context)
         }
-        val intent = Intent(ctx, DownloadService::class.java).apply {
-            action = DownloadService.ACTION_START
-            putExtra(DownloadService.EXTRA_VIDEOS_JSON, arr.toString())
-        }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            ctx.startForegroundService(intent)
+    }
+
+    /** The app asks for the permission and tries again when it gets this error. */
+    private fun ifItCanSave(result: MethodChannel.Result, context: Context, block: () -> Unit) {
+        if (FileStorageHelper.canSave(context)) {
+            block()
         } else {
-            ctx.startService(intent)
+            result.error("NO_STORAGE", "The storage permission is missing", null)
         }
     }
 
-    private fun convertVideoList(pyResult: PyObject): List<Map<String, Any?>> {
-        val list = pyResult.asList()
-        val out = ArrayList<Map<String, Any?>>(list.size)
-        for (item in list) {
-            val map = item.asMap()
-            val converted = HashMap<String, Any?>(map.size)
-            for ((k, v) in map) {
-                val key = k.toString()
-                val value: Any? = when {
-                    v == null -> null
-                    key == "duration" -> v.toInt()
-                    else -> v.toString()
-                }
-                converted[key] = value
-            }
-            out.add(converted)
-        }
-        return out
+    /** Python cannot swap a loaded module, so a new engine needs a new process. */
+    private fun restartApp(ctx: Context) {
+        ctx.startActivity(
+            Intent.makeRestartActivityTask(ComponentName(ctx, MainActivity::class.java))
+        )
+        Runtime.getRuntime().exit(0)
     }
 
-    private fun runOnExecutor(result: MethodChannel.Result, block: () -> Any?) {
-        executor.execute {
+    private fun runOnExecutor(
+        result: MethodChannel.Result,
+        on: ExecutorService = executor,
+        block: () -> Any?
+    ) {
+        on.execute {
             try {
-                val value = block()
+                val value = block().takeUnless { it == Unit }
                 mainHandler.post { result.success(value) }
             } catch (t: Throwable) {
                 val stack = t.stackTraceToString()

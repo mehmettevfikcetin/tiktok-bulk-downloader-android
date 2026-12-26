@@ -7,17 +7,18 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
 
 /**
- * Bridges the Dart-side selected app language to a plain SharedPreferences
- * file that native components (e.g. DownloadService) can read without going
- * through the Flutter engine. The Dart side calls `setLanguage(code)` on the
- * `com.tevfik.tiktok_downloader/locale_prefs` MethodChannel whenever the
- * user picks a language; this writes the code to prefs synchronously so the
- * background service can localize notification text on its next start.
+ * Bridges what the user chose in the app to a plain SharedPreferences file that
+ * native components (e.g. DownloadService) can read without going through the
+ * Flutter engine. The Dart side calls `setLanguage(code)` and
+ * `setFeedback(sounds, haptics)` on the `com.tevfik.tiktok_downloader/locale_prefs` MethodChannel at every
+ * start and change; the notifications of the service follow them.
  */
 object LocalePrefsBridge {
     private const val CHANNEL = "com.tevfik.tiktok_downloader/locale_prefs"
     const val PREFS_NAME = "tiktok_downloader_prefs"
     const val KEY_LANGUAGE = "app_language"
+    private const val KEY_SOUNDS = "sounds"
+    private const val KEY_HAPTICS = "haptics"
 
     fun register(flutterEngine: FlutterEngine, context: Context) {
         val appContext = context.applicationContext
@@ -34,6 +35,15 @@ object LocalePrefsBridge {
                             .apply()
                         result.success(null)
                     }
+                    "setFeedback" -> {
+                        appContext
+                            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                            .edit()
+                            .putBoolean(KEY_SOUNDS, call.argument<Boolean>("sounds") != false)
+                            .putBoolean(KEY_HAPTICS, call.argument<Boolean>("haptics") != false)
+                            .apply()
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -45,6 +55,15 @@ object LocalePrefsBridge {
         val saved = prefs.getString(KEY_LANGUAGE, null)
         return if (saved == "en") "en" else "tr"
     }
+
+    fun soundsOn(context: Context): Boolean = isOn(context, KEY_SOUNDS)
+
+    fun hapticsOn(context: Context): Boolean = isOn(context, KEY_HAPTICS)
+
+    private fun isOn(context: Context, key: String): Boolean =
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(key, true)
 
     /**
      * Returns a Context whose configuration locale is overridden to the saved

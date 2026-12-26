@@ -2,221 +2,220 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/download_progress_event.dart';
+import 'app_colors.dart';
 
 class AppTheme {
   AppTheme._();
 
-  static const String appVersion = '1.0.0';
+  static final ThemeData dark = _build(AppColors.dark);
+  static final ThemeData light = _build(AppColors.light);
 
-  // Catppuccin Mocha-derived palette (Material 3-tuned, not verbatim).
-  static const Color bg = Color(0xFF1E1E2E);
-  static const Color surface = Color(0xFF313244);
-  static const Color surfaceHigh = Color(0xFF45475A);
-  static const Color outline = Color(0xFF585B70);
-  static const Color onSurface = Color(0xFFCDD6F4);
-  static const Color muted = Color(0xFF7F849C);
-
-  static const Color accent = Color(0xFF89B4FA);
-  static const Color accentHover = Color(0xFFB4BEFE);
-  static const Color success = Color(0xFFA6E3A1);
-  static const Color warning = Color(0xFFFAB387);
-  static const Color error = Color(0xFFF38BA8);
-
-  static ThemeData dark() {
+  static ThemeData _build(AppColors c) {
     final scheme = ColorScheme(
-      brightness: Brightness.dark,
-      primary: accent,
-      onPrimary: bg,
-      primaryContainer: surfaceHigh,
-      onPrimaryContainer: onSurface,
-      secondary: accentHover,
-      onSecondary: bg,
-      secondaryContainer: surfaceHigh,
-      onSecondaryContainer: onSurface,
-      tertiary: warning,
-      onTertiary: bg,
-      error: error,
-      onError: bg,
-      errorContainer: Color(0xFF4A2530),
-      onErrorContainer: error,
-      surface: bg,
-      onSurface: onSurface,
-      surfaceContainerLowest: bg,
-      surfaceContainerLow: Color(0xFF272739),
-      surfaceContainer: surface,
-      surfaceContainerHigh: surfaceHigh,
-      surfaceContainerHighest: Color(0xFF505264),
-      onSurfaceVariant: muted,
-      outline: outline,
-      outlineVariant: Color(0xFF3E4055),
-      shadow: Colors.black,
-      scrim: Colors.black,
-      inverseSurface: onSurface,
-      onInverseSurface: bg,
-      inversePrimary: accent,
+      brightness: c.brightness,
+      primary: c.text,
+      onPrimary: c.background,
+      primaryContainer: c.raised,
+      onPrimaryContainer: c.text,
+      secondary: c.cyan,
+      onSecondary: c.background,
+      secondaryContainer: c.line,
+      onSecondaryContainer: c.text,
+      tertiary: c.amber,
+      onTertiary: c.background,
+      error: c.red,
+      onError: c.background,
+      surface: c.background,
+      onSurface: c.text,
+      onSurfaceVariant: c.muted,
+      surfaceContainerLowest: c.background,
+      surfaceContainerLow: c.raised,
+      surfaceContainer: c.raised,
+      surfaceContainerHigh: c.raised,
+      surfaceContainerHighest: c.line,
+      outline: c.muted,
+      outlineVariant: c.line,
+      inverseSurface: c.text,
+      onInverseSurface: c.background,
+      inversePrimary: c.background,
+      surfaceTint: Colors.transparent,
     );
-
     final base = ThemeData(
-      useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: bg,
-      canvasColor: bg,
-      splashFactory: InkSparkle.splashFactory,
+      fontFamily: 'Rubik',
+      scaffoldBackgroundColor: c.background,
+      // The default one draws a cloud of sparkles, too much for old phones.
+      splashFactory: InkRipple.splashFactory,
+      extensions: [c],
     );
+    final icons = c.brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    final buttonShape =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    const buttonText = TextStyle(
+      fontFamily: 'Rubik',
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+    );
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+    const buttonSize = Size(48, 52);
+
+    OutlineInputBorder fieldBorder(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return base.copyWith(
-      appBarTheme: const AppBarTheme(
-        backgroundColor: bg,
-        foregroundColor: onSurface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.background,
+        foregroundColor: c.text,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          systemNavigationBarColor: bg,
-          systemNavigationBarIconBrightness: Brightness.light,
+          statusBarIconBrightness: icons,
+          statusBarBrightness: c.brightness,
+          systemNavigationBarColor: c.background,
+          systemNavigationBarIconBrightness: icons,
         ),
         titleTextStyle: TextStyle(
-          color: onSurface,
+          fontFamily: 'Rubik',
+          color: c.text,
           fontSize: 20,
-          fontWeight: FontWeight.w600,
-        ),
-        iconTheme: IconThemeData(color: onSurface),
-      ),
-      cardTheme: CardThemeData(
-        color: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: outline.withValues(alpha: 0.4), width: 1),
+          fontWeight: FontWeight.w500,
         ),
       ),
-      dividerTheme: DividerThemeData(
-        color: outline.withValues(alpha: 0.5),
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surface,
-        hintStyle: const TextStyle(color: muted),
-        labelStyle: const TextStyle(color: muted),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: outline),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: accent, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
+        fillColor: c.raised,
+        hintStyle: TextStyle(color: c.muted),
+        labelStyle: TextStyle(color: c.muted),
+        floatingLabelStyle: TextStyle(color: c.text),
+        border: fieldBorder(c.raised),
+        enabledBorder: fieldBorder(c.raised),
+        disabledBorder: fieldBorder(c.raised),
+        focusedBorder: fieldBorder(c.text, 2),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: accent,
-          foregroundColor: bg,
-          disabledBackgroundColor: surfaceHigh,
-          disabledForegroundColor: muted,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accent,
-          foregroundColor: bg,
-          disabledBackgroundColor: surfaceHigh,
-          disabledForegroundColor: muted,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          backgroundColor: c.text,
+          foregroundColor: c.background,
+          disabledBackgroundColor: c.line,
+          disabledForegroundColor: c.muted,
+          padding: buttonPadding,
+          minimumSize: buttonSize,
+          shape: buttonShape,
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: onSurface,
-          side: BorderSide(color: outline),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          foregroundColor: c.text,
+          side: BorderSide(color: c.line, width: 1.5),
+          padding: buttonPadding,
+          minimumSize: buttonSize,
+          shape: buttonShape,
+          textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: accent),
+        style: TextButton.styleFrom(
+          foregroundColor: c.text,
+          minimumSize: const Size(48, 48),
+          shape: buttonShape,
+          textStyle: buttonText.copyWith(fontSize: 15),
+        ),
       ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: onSurface),
+      checkboxTheme: CheckboxThemeData(
+        shape: const CircleBorder(),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? BorderSide.none
+              : BorderSide(color: c.muted, width: 2),
+        ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: accent,
-        linearTrackColor: surfaceHigh,
-        circularTrackColor: surfaceHigh,
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? c.text : c.muted,
+        ),
       ),
-      listTileTheme: const ListTileThemeData(
-        iconColor: onSurface,
-        textColor: onSurface,
+      progressIndicatorTheme:
+          ProgressIndicatorThemeData(color: c.text, linearTrackColor: c.line),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.text,
+        textColor: c.text,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: 16,
+          color: c.text,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: 14,
+          height: 1.35,
+          color: c.muted,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: surfaceHigh,
-        contentTextStyle: const TextStyle(color: onSurface),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+        backgroundColor: c.text,
+        contentTextStyle: TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: 15,
+          height: 1.35,
+          color: c.background,
         ),
+        actionTextColor: c.background,
+        behavior: SnackBarBehavior.floating,
+        shape: buttonShape,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+        backgroundColor: c.raised,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: 20,
+          fontWeight: FontWeight.w500,
+          color: c.text,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Rubik',
+          fontSize: 15,
+          height: 1.45,
+          color: c.muted,
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.raised,
+        dragHandleColor: c.muted,
+        // On a tablet it would else be as wide as the screen.
+        constraints: const BoxConstraints(maxWidth: 560),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
-      textTheme: base.textTheme.apply(
-        bodyColor: onSurface,
-        displayColor: onSurface,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
       ),
     );
   }
 
-  static Color statusColor(DownloadStatus status) {
-    switch (status) {
-      case DownloadStatus.completed:
-        return success;
-      case DownloadStatus.skipped:
-        return warning;
-      case DownloadStatus.error:
-        return error;
-      case DownloadStatus.cancelled:
-        return muted;
-      case DownloadStatus.downloading:
-        return accent;
-      case DownloadStatus.paused:
-        return warning;
-      case DownloadStatus.queued:
-      case DownloadStatus.queueFinished:
-        return muted;
-    }
-  }
-
+  static Color statusColor(AppColors colors, DownloadStatus status) =>
+      switch (status) {
+        DownloadStatus.completed || DownloadStatus.queueFinished => colors.text,
+        DownloadStatus.downloading => colors.cyan,
+        DownloadStatus.error => colors.red,
+        DownloadStatus.skipped ||
+        DownloadStatus.waitingNetwork ||
+        DownloadStatus.paused =>
+          colors.amber,
+        DownloadStatus.cancelled || DownloadStatus.queued => colors.muted,
+      };
 }

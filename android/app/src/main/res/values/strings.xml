@@ -2,9 +2,24 @@
 <resources>
     <string name="notif_app_title">TikTok Downloader</string>
     <string name="notif_preparing">Preparing downloads…</string>
-    <string name="notif_done">Done — %1$d saved · %2$d skipped · %3$d failed</string>
-    <string name="notif_downloading_with_title">Downloading %1$d/%2$d — %3$s</string>
-    <string name="notif_downloading_no_title">Downloading %1$d/%2$d</string>
+    <string name="notif_done">All done: %1$d saved, %2$d already saved, %3$d failed</string>
+    <string name="notif_downloading">Downloading %1$d of %2$d</string>
+    <string name="notif_waiting_network">Waiting for internet…</string>
+    <string name="notif_pause">Pause</string>
     <string name="notif_cancel">Cancel</string>
+    <string name="notif_continue">Continue</string>
+    <string name="notif_paused">Paused — %1$d videos left.</string>
+    <string name="notif_stopped">Downloads stopped. Open the app to see why and to continue.</string>
+    <string name="notif_out_of_time">Android ended the download because the app was in the background for too long. Open the app to continue: %1$d videos left.</string>
+    <string name="notif_interrupted">Android interrupted the download.</string>
+    <string name="notif_channel_progress">Download progress</string>
     <string name="notif_channel_desc">Background download progress</string>
+    <string name="notif_channel_result">Download results</string>
+    <string name="notif_channel_update">App updates</string>
+    <string name="notif_updated">Updated to version %1$s</string>
+    <string name="notif_updated_sub">Tap to go on where you were.</string>
+    <string name="login_title">Log in to TikTok</string>
+    <string name="login_close">Close</string>
+    <string name="login_hint">Your password goes to TikTok only. Logging in with Google, Facebook or Apple may not work here; use your phone number, email or username.</string>
+    <string name="login_no_browser">The login page could not be opened. Enable or update Android System WebView.</string>
 </resources>

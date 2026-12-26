@@ -1,128 +1,69 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../common/split_button.dart';
 
 class UrlInputSection extends StatelessWidget {
   const UrlInputSection({
     super.key,
     required this.controller,
     required this.canFetch,
-    required this.fetching,
-    required this.queueActive,
+    required this.enabled,
     required this.onFetch,
-    required this.progressStream,
-    this.initialProgress,
-    this.showImportCookieAction = false,
-    this.onImportCookie,
+    required this.onPaste,
   });
 
   final TextEditingController controller;
   final bool canFetch;
-  final bool fetching;
-  final bool queueActive;
+
+  /// Whether the link can be changed.
+  final bool enabled;
   final VoidCallback onFetch;
-  final Stream<String> progressStream;
-  final String? initialProgress;
-  final bool showImportCookieAction;
-  final VoidCallback? onImportCookie;
+  final VoidCallback onPaste;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: controller,
-          enabled: !fetching && !queueActive,
-          maxLines: 2,
-          minLines: 1,
-          decoration: InputDecoration(
-            labelText: l10n.urlInputLabel,
-            hintText: l10n.urlInputHint,
-            prefixIcon: const Icon(Icons.link, color: AppTheme.muted),
+    final field = TextField(
+      controller: controller,
+      enabled: enabled,
+      keyboardType: TextInputType.url,
+      textInputAction: TextInputAction.go,
+      autocorrect: false,
+      onSubmitted: canFetch ? (_) => onFetch() : null,
+      decoration: InputDecoration(
+        labelText: l10n.urlInputLabel,
+        hintText: l10n.urlInputHint,
+        // Above the link it would cross the edge of the field.
+        floatingLabelBehavior: FloatingLabelBehavior.never,
+        suffixIcon: Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: IconButton(
+            tooltip: l10n.paste,
+            icon: const Icon(Icons.content_paste_rounded),
+            onPressed: enabled ? onPaste : null,
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: canFetch ? onFetch : null,
-                icon: const Icon(Icons.search, size: 20),
-                label: Text(l10n.fetchLinks),
-              ),
-            ),
-            if (showImportCookieAction) ...[
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: onImportCookie,
-                icon: const Icon(Icons.cookie_outlined, size: 18),
-                label: Text(l10n.importCookie),
-              ),
-            ],
-          ],
-        ),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: fetching
-              ? Padding(
-                  key: const ValueKey('fetch-progress'),
-                  padding: const EdgeInsets.only(top: 12),
-                  child: _FetchProgress(
-                    stream: progressStream,
-                    initial: initialProgress,
-                  ),
-                )
-              : const SizedBox.shrink(key: ValueKey('fetch-idle')),
-        ),
-      ],
+      ),
     );
-  }
-}
-
-class _FetchProgress extends StatelessWidget {
-  const _FetchProgress({required this.stream, this.initial});
-
-  final Stream<String> stream;
-  final String? initial;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<String>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final msg = snapshot.data ?? initial ?? AppLocalizations.of(context).working;
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppTheme.outline),
-          ),
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  msg,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    final button = SplitButton(
+      onPressed: canFetch ? onFetch : null,
+      icon: Icons.search_rounded,
+      label: l10n.fetchLinks,
+    );
+    return LayoutBuilder(
+      builder: (context, area) => area.maxWidth >= 560
+          ? Row(
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: 12),
+                SizedBox(width: 240, child: button),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [field, const SizedBox(height: 10), button],
+            ),
     );
   }
 }

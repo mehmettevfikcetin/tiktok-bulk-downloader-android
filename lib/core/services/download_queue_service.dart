@@ -3,9 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/download_progress_event.dart';
+import '../models/saved_queue.dart';
 import '../models/tiktok_video.dart';
 import 'python_service.dart';
 
+/// How a run of the queue ended.
+enum QueueEnd { done, failed, paused, cancelled }
+
+/// Shows the download queue. The queue itself is kept on disk by the native
+/// side, which goes on without the app; this reads it with [reload] and then
+/// follows the progress events.
 class DownloadQueueService extends ChangeNotifier {
   DownloadQueueService(this._python) {
     _subscription = _python.downloadProgressStream.listen(_onEvent);
@@ -15,101 +22,253 @@ class DownloadQueueService extends ChangeNotifier {
   StreamSubscription<DownloadProgressEvent>? _subscription;
 
   List<TikTokVideo> _videos = const [];
+
+  /// The videos that the queue was started with, and those that are ticked for
+  /// the next start.
+  Set<String> _queued = const {};
+  final Set<String> _selected = {};
+
   final Map<String, DownloadProgressEvent> _eventsById = {};
+  final Map<DownloadStatus, int> _counts = {};
+  final StreamController<QueueEnd> _ends = StreamController.broadcast();
+
+  // Events since the saved queue was last asked for: newer than the answer.
+  final Map<String, DownloadProgressEvent> _news = {};
+
+  bool _isLoaded = false;
   bool _isActive = false;
-  int _currentIndex = 0;
-  int _completed = 0;
-  int _skipped = 0;
-  int _errors = 0;
+  bool _isStopping = false;
+  int _waiting = 0;
+  String? _stopReason;
+  String? _crash;
+  bool _disposed = false;
 
   List<TikTokVideo> get videos => _videos;
+
+  /// False until the queue of the last time was read.
+  bool get isLoaded => _isLoaded;
   bool get isActive => _isActive;
-  int get currentIndex => _currentIndex;
-  int get completedCount => _completed;
-  int get skippedCount => _skipped;
-  int get errorCount => _errors;
-  int get totalCount => _videos.length;
+
+  /// Paused or cancelled, but the current video has not let go yet.
+  bool get isStopping => _isStopping;
+
+  /// Whether there is an unfinished queue to go on with.
+  bool get canResume => !_isActive && _waiting > 0;
+
+  /// Whether the user can choose among the videos now.
+  bool get canSelect => !_isActive && !canResume && _videos.length > 1;
+
+  /// Whether the list can be put away: nothing in it is left to do.
+  bool get canClear => !_isActive && !canResume && _videos.isNotEmpty;
+  int get selectedCount => _selected.length;
+  bool isSelected(String videoId) => _selected.contains(videoId);
+
+  /// Whether the video belongs to the queue, or will when it is started.
+  bool isIncluded(String videoId) =>
+      (canSelect ? _selected : _queued).contains(videoId);
+
+  /// How many videos the queue has, finished or not.
+  int get total => _queued.length;
+  int get completedCount => _counts[DownloadStatus.completed] ?? 0;
+  int get skippedCount => _counts[DownloadStatus.skipped] ?? 0;
+  int get errorCount => _counts[DownloadStatus.error] ?? 0;
+
+  /// How much of the queue is behind it, from 0 to 1, with the part of the
+  /// video that is coming in.
+  double get progress {
+    if (_queued.isEmpty) return 0;
+    var percent = 0;
+    for (final event in _eventsById.values) {
+      if (!_queued.contains(event.videoId)) continue;
+      percent += switch (event.status) {
+        DownloadStatus.completed ||
+        DownloadStatus.skipped ||
+        DownloadStatus.error =>
+          100,
+        DownloadStatus.downloading => event.percent,
+        _ => 0,
+      };
+    }
+    return percent / 100 / _queued.length;
+  }
+
+  /// Whether a video is ticked that no queue has dealt with yet.
+  bool get hasNewSelection => _selected.any(
+        (id) => !const {
+          DownloadStatus.completed,
+          DownloadStatus.skipped,
+          DownloadStatus.error,
+        }.contains(_eventsById[id]?.status),
+      );
+
+  /// Tells each time that the queue has come to an end while the app is open.
+  Stream<QueueEnd> get ends => _ends.stream;
+
+  /// Why the queue stopped by itself, for `describeError`; null if it did not.
+  String? get stopError =>
+      _crash ?? (_stopReason == null ? null : '[[$_stopReason]]');
 
   DownloadProgressEvent? eventFor(String videoId) => _eventsById[videoId];
 
-  Future<void> start(List<TikTokVideo> videos) async {
+  /// Reads the queue from disk.
+  Future<void> reload() async {
+    _news.clear();
+    SavedQueue saved;
+    try {
+      saved = await _python.loadQueue(opening: !_isLoaded);
+    } catch (e) {
+      debugPrint('could not read the saved queue: $e');
+      saved = SavedQueue(
+        videos: _videos,
+        selected: _queued,
+        results: Map.of(_eventsById),
+      );
+    }
+    if (_disposed) return;
+    _queued = saved.selected;
+    if (!_isLoaded) _selected.addAll(_queued);
+    _isLoaded = true;
+    _isActive = saved.running;
+    if (!saved.running) _isStopping = false;
+    _waiting = saved.waiting;
+    _stopReason = saved.stopReason;
+    _videos = saved.videos;
+    _setEvents({...saved.results, ..._news});
+    notifyListeners();
+  }
+
+  /// Shows a list that was just fetched, and so is on disk already.
+  void show(List<TikTokVideo> videos) {
+    _videos = videos;
+    _queued = {for (final video in videos) video.id};
+    _selected
+      ..clear()
+      ..addAll(_queued);
+    _waiting = 0;
+    _stopReason = null;
+    _crash = null;
+    _setEvents(const {});
+    notifyListeners();
+  }
+
+  /// Puts the list away. The saved files stay.
+  Future<void> clear() async {
+    await _python.clearQueue();
+    show(const []);
+  }
+
+  void toggle(String videoId) {
+    if (!_selected.remove(videoId)) _selected.add(videoId);
+    notifyListeners();
+  }
+
+  void selectAll(bool selected) {
+    _selected.clear();
+    if (selected) _selected.addAll([for (final video in _videos) video.id]);
+    notifyListeners();
+  }
+
+  /// Downloads the videos that are ticked.
+  Future<void> start() => _run(() => _python.startDownloads([
+        for (final video in _videos)
+          if (isSelected(video.id)) video.id,
+      ]));
+
+  /// Goes on with a queue that was paused, interrupted or stopped by itself.
+  Future<void> resume() => _run(_python.resumeDownloads);
+
+  /// Downloads all videos again that the last queue failed to download.
+  Future<void> retryFailed() => _run(_python.retryFailedDownloads);
+
+  /// Downloads one video again; the others stay as they are.
+  Future<void> retry(TikTokVideo video) =>
+      _run(() => _python.retryDownload(video.id));
+
+  Future<void> _run(Future<void> Function() start) async {
     if (_isActive) return;
-    _videos = List<TikTokVideo>.unmodifiable(videos);
-    _eventsById.clear();
-    _currentIndex = 0;
-    _completed = 0;
-    _skipped = 0;
-    _errors = 0;
     _isActive = true;
+    _crash = null;
     notifyListeners();
     try {
-      await _python.startDownloads(_videos);
-    } catch (e) {
-      _isActive = false;
-      notifyListeners();
-      rethrow;
+      await start();
+    } finally {
+      await reload();
     }
   }
 
-  Future<void> cancel() async {
-    if (!_isActive) return;
-    await _python.cancelDownloads();
-  }
+  Future<void> pause() => _stop(_python.pauseDownloads);
 
-  Future<void> pause() async {
-    if (!_isActive) return;
-    await _python.pauseDownloads();
-  }
+  /// Gives up what is still waiting.
+  Future<void> cancel() => _stop(_python.cancelDownloads);
 
-  Future<void> retry(TikTokVideo video) async {
-    if (_isActive) return;
-    _eventsById.remove(video.id);
-    if (_errors > 0) _errors--;
-    _isActive = true;
-    notifyListeners();
-    try {
-      await _python.startDownloads([video]);
-    } catch (e) {
-      _isActive = false;
+  Future<void> _stop(Future<void> Function() stop) async {
+    if (_isStopping) return;
+    await stop();
+    if (_isActive) {
+      _isStopping = true;
       notifyListeners();
-      rethrow;
+    } else {
+      await reload();
     }
   }
 
   void _onEvent(DownloadProgressEvent event) {
     if (event.status == DownloadStatus.queueFinished) {
-      _completed = event.completedCount ?? _completed;
-      _skipped = event.skippedCount ?? _skipped;
-      _errors = event.errorCount ?? _errors;
-      _isActive = false;
-      _currentIndex = event.total;
-      notifyListeners();
+      unawaited(_onFinished(event));
       return;
     }
-
-    _currentIndex = event.index;
-    if (event.videoId.isNotEmpty) {
-      _eventsById[event.videoId] = event;
+    if (event.videoId.isEmpty) {
+      // It belongs to no video: the queue itself failed.
+      _crash = event.error;
+      return;
     }
-    switch (event.status) {
-      case DownloadStatus.completed:
-        _completed++;
-        break;
-      case DownloadStatus.skipped:
-        _skipped++;
-        break;
-      case DownloadStatus.error:
-        _errors++;
-        break;
-      default:
-        break;
+    if (_isLoaded && !_isActive) {
+      // Started from outside: by its notification, or by Android after it had
+      // killed the app.
+      _isActive = true;
+      unawaited(reload());
     }
+    _news[event.videoId] = event;
+    _count(_eventsById[event.videoId], -1);
+    _eventsById[event.videoId] = event;
+    _count(event, 1);
     notifyListeners();
+  }
+
+  Future<void> _onFinished(DownloadProgressEvent event) async {
+    await reload();
+    // Not if the next one is running already.
+    if (_disposed || _isActive) return;
+    final saved = (event.completedCount ?? 0) + (event.skippedCount ?? 0);
+    _ends.add(switch (0) {
+      _ when stopError != null => QueueEnd.failed,
+      _ when _waiting > 0 => QueueEnd.paused,
+      _ when (event.cancelledCount ?? 0) > 0 => QueueEnd.cancelled,
+      _ when saved == 0 && (event.errorCount ?? 0) > 0 => QueueEnd.failed,
+      _ => QueueEnd.done,
+    });
+  }
+
+  void _setEvents(Map<String, DownloadProgressEvent> events) {
+    _eventsById
+      ..clear()
+      ..addAll(events);
+    _counts.clear();
+    for (final event in events.values) {
+      _count(event, 1);
+    }
+  }
+
+  void _count(DownloadProgressEvent? event, int by) {
+    if (event == null || !_queued.contains(event.videoId)) return;
+    _counts.update(event.status, (n) => n + by, ifAbsent: () => by);
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _subscription?.cancel();
+    _ends.close();
     super.dispose();
   }
 }

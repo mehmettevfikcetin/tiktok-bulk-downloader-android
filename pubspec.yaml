@@ -2,6 +2,13 @@ flutter_icons:
   android: true
   ios: false
   image_path: "assets/icon/app_icon.png"
+  # From Android 8 on the phone cuts the icon into its own shape, and shows only
+  # the middle two thirds of these.
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  # From Android 13 on it can be drawn in the colours of the wallpaper.
+  adaptive_icon_monochrome: "assets/icon/app_icon_monochrome.png"
 
 name: tiktok_downloader
 description: "A new Flutter project."
@@ -21,7 +28,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.3+6
+version: 1.3.0+7
 
 environment:
   sdk: ^3.11.1
@@ -41,13 +48,7 @@ dependencies:
 
   intl: any
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-
   path_provider: ^2.1.5
-
-  share_plus: ^10.1.4
 
   file_picker: ^8.1.4
 
@@ -60,6 +61,9 @@ dependencies:
   cached_network_image: ^3.4.1
 
   http: ^1.2.2
+
+  # Checks a downloaded update against the digest that GitHub gives.
+  crypto: ^3.0.6
 
   package_info_plus: ^8.0.2
 
@@ -87,6 +91,20 @@ flutter:
   uses-material-design: true
 
   generate: true
+
+  # Rubik, under the SIL Open Font License: see assets/fonts/OFL.txt.
+  fonts:
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Regular.ttf
+        - asset: assets/fonts/Rubik-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Rubik-Bold.ttf
+          weight: 700
+
+  assets:
+    - assets/fonts/OFL.txt
+    - assets/icon/app_icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

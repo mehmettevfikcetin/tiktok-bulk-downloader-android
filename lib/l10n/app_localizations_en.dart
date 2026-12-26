@@ -12,25 +12,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'TikTok Downloader';
 
   @override
-  String get updateAvailableTitle => 'Update available';
+  String updateReady(String version) {
+    return 'Version $version is ready';
+  }
 
   @override
-  String updateAvailableBody(String current, String latest) {
-    return 'A newer version of TikTok Downloader is available.\n\nCurrent: v$current\n\nLatest: v$latest';
+  String get updateReadySub => 'Your login and your list are kept.';
+
+  @override
+  String updateReadySubSize(int size) {
+    return '$size MB. Your login and your list are kept.';
   }
+
+  @override
+  String get updateAction => 'Update';
+
+  @override
+  String updateDownloading(String version, int percent) {
+    return 'Downloading version $version: $percent%';
+  }
+
+  @override
+  String updateInstalling(String version) {
+    return 'Installing version $version';
+  }
+
+  @override
+  String get updateInstallingSub =>
+      'The app closes in a moment. Tap the notification or the app icon to go on where you were.';
+
+  @override
+  String get updateFailedDownload =>
+      'The new version could not be downloaded. Check your internet connection; the download goes on where it stopped.';
+
+  @override
+  String get updateFailedSpace =>
+      'There is no room for the new version on the phone. Free some space and try again.';
+
+  @override
+  String get updateFailedInstall =>
+      'The installation could not be opened. You can download the new version from its page and install it; do not uninstall the app.';
+
+  @override
+  String get updatePage => 'Version page';
+
+  @override
+  String get updatePermissionTitle => 'Permission, just once';
+
+  @override
+  String get updatePermissionBody =>
+      'Android asks you to let the app update itself. Turn on \"Allow from this source\" on the next page, then come back.';
+
+  @override
+  String get updateNotAllowed =>
+      'Not allowed. The app cannot update itself without the permission.';
+
+  @override
+  String appVersionSub(String version) {
+    return 'Version $version. Tap to look for a newer one.';
+  }
+
+  @override
+  String get appUpToDate => 'You are using the newest version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not look for a new version. Check your internet connection.';
 
   @override
   String get later => 'Later';
 
   @override
-  String get download => 'Download';
+  String get logIn => 'Log in to TikTok';
 
   @override
-  String get onboardingTitle => 'Set Up Cookies';
+  String get logInShort => 'Log in';
 
   @override
-  String get onboardingIntro =>
-      'TikTok requires cookies from a logged-in browser to download your collections. Follow these steps:';
+  String get logInSub => 'On TikTok\'s own page; your password is not stored';
+
+  @override
+  String get loggedIn => 'Logged in.';
+
+  @override
+  String get goOnWithoutLogin => 'Go on without a login';
+
+  @override
+  String get loginLater => 'You can log in later from the settings.';
+
+  @override
+  String get loginWithFile => 'Other way: import a cookies.txt file';
 
   @override
   String get onboardingStep1Title => 'Install Firefox for Android';
@@ -79,40 +150,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cookiesOkNoAge => 'Cookies OK';
+  String get cookiesOkNoAge => 'Logged in';
 
   @override
   String cookiesOkWithAge(int days) {
-    return 'Cookies OK (${days}d old)';
+    return 'Logged in (${days}d)';
   }
 
   @override
-  String get cookiesAgingNoAge => 'Cookies aging';
+  String get cookiesAgingNoAge => 'The login is getting old';
 
   @override
   String cookiesAgingWithAge(int days) {
-    return 'Cookies aging (${days}d)';
+    return 'The login is getting old (${days}d)';
   }
 
   @override
-  String get cookiesExpiredNoAge => 'Cookies expired — re-import';
+  String get cookiesExpiredNoAge =>
+      'The login is old — log in again if something fails';
 
   @override
   String cookiesExpiredWithAge(int days) {
-    return 'Cookies expired (${days}d) — re-import';
+    return 'The login is old (${days}d) — log in again if something fails';
   }
 
   @override
-  String get noCookiesImported => 'No cookies imported';
-
-  @override
-  String get pasteTikTokFirst => 'Paste a TikTok URL first.';
-
-  @override
-  String get notATikTokUrl => 'That does not look like a TikTok URL.';
-
-  @override
-  String get starting => 'Starting…';
+  String get noCookiesImported => 'Not logged in';
 
   @override
   String get notificationsDenied =>
@@ -129,20 +192,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String retryFailed(String error) {
-    return 'Retry failed: $error';
-  }
+  String get reimportCookieTitle => 'Import cookies.txt';
 
   @override
-  String ffmpegInitFailed(String error) {
-    return 'FFmpeg init failed: $error';
-  }
-
-  @override
-  String get reimportCookieTitle => 'Re-import Cookie';
-
-  @override
-  String get reimportCookieSubtitle => 'Pick a fresh cookies.txt';
+  String get reimportCookieSubtitle => 'Takes the login from a browser instead';
 
   @override
   String get openSettingsAction => 'Open Settings';
@@ -159,35 +212,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTooltip => 'Settings';
 
   @override
-  String get cookiesNeededTitle => 'Cookies needed';
-
-  @override
-  String get cookiesNeededBody =>
-      'Import a cookies.txt file to start fetching TikTok videos.';
-
-  @override
-  String get importCookie => 'Import Cookie';
-
-  @override
   String get singleVideoNotice =>
-      'This link contains a single video. To download collections, create a collection on TikTok and paste that link.';
+      'This link leads to a single post. To download many at once, use the link of a collection or profile.';
 
   @override
   String get noVideosFoundTitle => 'No videos found';
 
   @override
   String get noVideosFoundBody =>
-      'That URL returned no items. Try a different collection.';
+      'No videos were found behind this link. If the list is private or a collection, you may have to log in to TikTok.';
 
   @override
-  String get noVideosYetTitle => 'No videos yet';
+  String get noVideosYetTitle => 'Start with a video link';
 
   @override
   String get noVideosYetBody =>
-      'Paste a TikTok collection URL above and tap Fetch Links.';
+      'In TikTok, tap Share and choose TikTok Downloader, or paste a link. Profiles and collections work too, and so do other sites such as YouTube and Instagram.';
 
   @override
-  String get urlInputLabel => 'Collection URL';
+  String get urlInputLabel => 'Video link';
 
   @override
   String get urlInputHint => 'https://www.tiktok.com/@user/collection/…';
@@ -196,27 +239,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fetchLinks => 'Fetch Links';
 
   @override
-  String get working => 'Working…';
+  String get fetchConnecting => 'Connecting…';
+
+  @override
+  String fetchFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count videos found…',
+      one: '$count video found…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedLinkWaits =>
+      'Link received. Tap Fetch Links once the current list is finished or cancelled.';
 
   @override
   String videosFetched(int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '# videos fetched',
-      one: '# video fetched',
+      other: '$total videos fetched',
+      one: '$total video fetched',
     );
     return '$_temp0';
   }
-
-  @override
-  String get statDone => 'Done';
-
-  @override
-  String get statSkipped => 'Skipped';
-
-  @override
-  String get statFailed => 'Failed';
 
   @override
   String doneOverTotal(int completed, int total) {
@@ -224,27 +273,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get downloadingButton => 'Downloading…';
-
-  @override
   String startButton(int total) {
     return 'Start ($total)';
   }
 
   @override
-  String get pauseComingSoon => 'Pause coming soon';
-
-  @override
   String get pause => 'Pause';
 
   @override
+  String get stopping => 'Stopping…';
+
+  @override
   String get cancel => 'Cancel';
+
+  @override
+  String retryAllFailed(int count) {
+    return 'Retry failed ($count)';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String selectedOfTotal(int selected, int total) {
+    return '$selected/$total selected';
+  }
 
   @override
   String get errorCopiedToClipboard => 'Error copied to clipboard';
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get resume => 'Continue';
+
+  @override
+  String queueStopped(String reason) {
+    return 'Downloading stopped; the remaining videos were not tried. $reason';
+  }
 
   @override
   String get copy => 'Copy';
@@ -259,7 +326,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknownError => 'Unknown error';
 
   @override
-  String get sectionCookies => 'Cookies';
+  String get errorBadCookies => 'The login could not be read. Log in again.';
+
+  @override
+  String get errorNetwork =>
+      'Could not connect to the internet. Check your connection and try again.';
+
+  @override
+  String get errorLoginRequired =>
+      'This content is private or needs a login. Log in with an account that has access.';
+
+  @override
+  String get errorNotFound =>
+      'Content not found. It may have been deleted, or the link is wrong.';
+
+  @override
+  String get errorRegionBlocked =>
+      'The site does not provide this content. It may be deleted, or blocked for your region or network.';
+
+  @override
+  String get errorRejected =>
+      'TikTok refused the request. Wait a little and try again; if it keeps happening, log in again.';
+
+  @override
+  String get errorUnsupported =>
+      'This link is not supported. Try the link of the video\'s own page.';
+
+  @override
+  String get errorExtractionFailed =>
+      'The TikTok page could not be read. Log in again, or try again later; the engine updates itself.';
+
+  @override
+  String get errorSaveFailed =>
+      'The video was downloaded but could not be saved to the device. Check your free space.';
+
+  @override
+  String get errorUpdateFailed =>
+      'The engine could not be updated. Check your internet connection and try again.';
+
+  @override
+  String errorUnexpected(String detail) {
+    return 'Unexpected error: $detail';
+  }
+
+  @override
+  String get sectionCookies => 'TikTok login';
 
   @override
   String get sectionDownloadLocation => 'Download location';
@@ -271,48 +382,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionAppearance => 'Appearance';
 
   @override
-  String get reimportCookiesItem => 'Re-import cookies';
+  String get reimportCookiesItem => 'Import cookies.txt';
 
   @override
-  String get reimportCookiesItemSub => 'Pick a fresh cookies.txt file';
+  String get reimportCookiesItemSub => 'Takes the login from a browser instead';
 
   @override
-  String get clearCookies => 'Clear cookies';
+  String get clearCookies => 'Delete login';
 
   @override
-  String get clearCookiesSub => 'Returns to onboarding';
-
-  @override
-  String get downloadLocationBody =>
-      'Files are saved here. Folder selection is not configurable in this version.';
+  String get downloadLocationBody => 'Tap to open the folder';
 
   @override
   String get aboutAppName => 'TikTok Downloader';
 
   @override
-  String versionLabel(String version) {
-    return 'Version $version';
-  }
-
-  @override
   String get engine => 'Engine';
 
   @override
-  String get engineSub => 'yt-dlp via Chaquopy';
+  String engineSub(String version) {
+    return 'yt-dlp $version. Updates itself; tap to look now.';
+  }
 
   @override
-  String get clearCookiesDialogTitle => 'Clear cookies?';
+  String get engineUpToDate => 'The engine is already up to date.';
+
+  @override
+  String get engineUpdatedTitle => 'Engine updated';
+
+  @override
+  String engineUpdatedBody(String version) {
+    return 'yt-dlp $version was downloaded. The app must restart to use it.';
+  }
+
+  @override
+  String get restart => 'Restart';
+
+  @override
+  String get restartBusy =>
+      'Downloads are running. The new engine will be used once they finish and the app is restarted.';
+
+  @override
+  String get clearCookiesDialogTitle => 'Delete the login?';
 
   @override
   String get clearCookiesDialogBody =>
-      'You\'ll need to import cookies again before downloading. Existing downloads in your Downloads folder are not affected.';
+      'The login is deleted from this app and you return to the start screen. Public content can still be downloaded. Your downloaded files are not affected.';
 
   @override
-  String get clear => 'Clear';
+  String get clear => 'Delete';
 
   @override
   String clearCookiesFailed(String error) {
-    return 'Failed to clear cookies: $error';
+    return 'The login could not be deleted: $error';
   }
 
   @override
@@ -328,7 +450,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusSaved => 'Saved';
 
   @override
-  String get statusSkipped => 'Skipped';
+  String get statusSkipped => 'Already saved';
 
   @override
   String get statusFailed => 'Failed';
@@ -340,6 +462,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusDownloading => 'Downloading';
 
   @override
+  String get statusWaitingNetwork => 'Waiting for internet';
+
+  @override
   String get statusPaused => 'Paused';
 
   @override
@@ -347,4 +472,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusDone => 'Done';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get clipboardHasNoLink => 'There is no link on the clipboard.';
+
+  @override
+  String get videosSaved => 'videos saved';
+
+  @override
+  String countSkipped(int count) {
+    return '$count already saved';
+  }
+
+  @override
+  String countFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get openDownloads => 'Open downloads';
+
+  @override
+  String get openDownloadsYourself =>
+      'Look in the folder Download/TikTok Downloader of your files app.';
+
+  @override
+  String get fileNotFound =>
+      'The file was not found. It may have been deleted or moved to another folder.';
+
+  @override
+  String get storageNeeded => 'Saving videos needs the storage permission.';
+
+  @override
+  String get notDownloadedTitle => 'Not downloaded';
+
+  @override
+  String get howItWorks => 'How does it work?';
+
+  @override
+  String get howItWorksSub => 'Opens the short exercise again';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get next => 'Continue';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get tourShareTitle => 'Tap Share';
+
+  @override
+  String get tourShareBody =>
+      'On a video you like, tap Share and then TikTok Downloader. You can try it here.';
+
+  @override
+  String get tourShareDoneTitle => 'The link is here';
+
+  @override
+  String get tourShareDoneBody =>
+      'There is no need to copy and paste. The link of a profile or collection brings all of its videos. Videos of other sites download the same way.';
+
+  @override
+  String get tourShareButton => 'Share';
+
+  @override
+  String get tourPickTitle => 'Choose what you want';
+
+  @override
+  String get tourPickBody =>
+      'Tap covers to choose them or leave them out, then tap Start.';
+
+  @override
+  String get tourRunTitle => 'The covers get their colour';
+
+  @override
+  String get tourRunBody =>
+      'As the colour rises, the video comes in. In a real download you can turn the screen off or use another app.';
+
+  @override
+  String get tourDoneTitle => 'That is all';
+
+  @override
+  String get tourDoneBody =>
+      'The files are saved in the folder Download/TikTok Downloader. Tap a saved cover to open its video.';
+
+  @override
+  String get loginTitle => 'Do you need to log in?';
+
+  @override
+  String get loginNotNeeded => 'Without a login';
+
+  @override
+  String get loginNotNeededBody => 'Public videos, photo posts and profiles';
+
+  @override
+  String get loginNeeded => 'With a login';
+
+  @override
+  String get loginNeededBody =>
+      'Collections as well, and everything that only your account can see';
+
+  @override
+  String get sectionFeel => 'Sound and vibration';
+
+  @override
+  String get sounds => 'Sounds';
+
+  @override
+  String get soundsSub =>
+      'In the app and when a download is finished. Silent when your phone is.';
+
+  @override
+  String get haptics => 'Vibration';
+
+  @override
+  String get hapticsSub => 'When choosing, starting and finishing';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'Like the phone';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get licenses => 'Open source licences';
+
+  @override
+  String get noVideosFoundBodyOther => 'No videos were found behind this link.';
+
+  @override
+  String get pasteLinkFirst => 'Paste a video link first.';
+
+  @override
+  String get notALink => 'There is no link in this text.';
+
+  @override
+  String get fetchUpdating => 'Updating the engine, then trying again…';
+
+  @override
+  String get clearList => 'Clear';
+
+  @override
+  String clearListFailed(String error) {
+    return 'The list could not be cleared: $error';
+  }
+
+  @override
+  String get errorExtractionFailedOther =>
+      'The site could not be read. Try again later; the engine updates itself.';
+
+  @override
+  String get errorRejectedOther =>
+      'The site refused the request. Wait a little and try again. Some sites do not let apps download.';
+
+  @override
+  String get errorLoginRequiredOther =>
+      'This content is private, or the site asks for a login. In this app you can only log in to TikTok.';
+
+  @override
+  String get errorLive =>
+      'Live streams cannot be downloaded. Try the recording once it is over.';
+
+  @override
+  String get errorDrm =>
+      'This site protects its videos against copying, so they cannot be downloaded.';
 }

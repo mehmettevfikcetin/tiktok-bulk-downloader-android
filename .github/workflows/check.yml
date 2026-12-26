@@ -1,0 +1,44 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Generated texts are up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+
+      - name: Test
+        run: flutter test
+
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      # Signed with a debug key, so it is only good for finding out if it builds.
+      - name: Build
+        run: flutter build apk --release --target-platform android-arm64 -PtargetAbi=arm64-v8a
+
+      # With the yt-dlp of the APK.
+      - name: Test the Python code
+        run: python -m unittest discover -s test/python
+        env:
+          PYTHONPATH: build/app/python/pip/release/common

@@ -1,45 +1,23 @@
-# jniLibs — FFmpeg binaries
+# jniLibs — FFmpeg
 
-This directory holds the statically-linked FFmpeg and FFprobe executables
-that yt-dlp invokes at runtime to merge separate video and audio streams.
+`arm64-v8a/libffmpeg.so` is the statically linked `ffmpeg` program that yt-dlp
+runs to add the sound to a video. TikTok and other sites offer some videos in
+their best quality only without sound.
 
-The files are **not** checked in. You must download and place them manually
-before building the APK.
+- Version: n7.1.1-13-g4991c1ec92, the `ffmpeg_android_aarch64_mini.tar.gz` of
+  https://github.com/yearsyan/ffmpeg-android-build/releases
+- Licence: LGPL 2.1 or later (see "Third-party software" in the main README)
 
-## Required layout
+It is a program, not a library. It is called `lib*.so` because Android only
+unpacks files with such names to `nativeLibraryDir`, the one place from which
+an app may run a program since Android 10. That takes
+`android:extractNativeLibs="true"` in `AndroidManifest.xml` and
+`useLegacyPackaging = true` in `build.gradle.kts`.
 
-```
-jniLibs/
-  arm64-v8a/
-    libffmpeg.so      (renamed `ffmpeg` binary)
-    libffprobe.so     (renamed `ffprobe` binary)
-  x86_64/
-    libffmpeg.so
-    libffprobe.so
-```
+This small FFmpeg cannot read MPEG-TS, which some sites stream. Android can:
+see `StreamRemuxer.kt`.
 
-The `lib*.so` rename is required so Android's installer treats them as native
-libraries and extracts them to `nativeLibraryDir`, where they are exec-allowed
-on Android 10+. They are not actually shared libraries — they are PIE
-executables that happen to use the `.so` suffix.
+`ffprobe` is not needed: yt-dlp asks `ffmpeg` instead.
 
-## Source
-
-Primary: https://github.com/yearsyan/ffmpeg-android-build/releases
-  - `ffmpeg_android_aarch64_mini.tar.gz` -> arm64-v8a
-  - `ffmpeg_android_x86_64_mini.tar.gz` -> x86_64
-
-After extracting each tarball, copy the `ffmpeg` binary to
-`libffmpeg.so` and the `ffprobe` binary to `libffprobe.so` in the
-matching ABI folder above.
-
-If the `mini` variant does not include `ffprobe`, use the `full` variant
-from the same release.
-
-## Build-time settings that depend on this
-
-- `android:extractNativeLibs="true"` in `AndroidManifest.xml`
-- `packaging { jniLibs { useLegacyPackaging = true } }` in `build.gradle.kts`
-
-Both force the binaries to be stored uncompressed and extracted to disk at
-install time, which is what makes them exec-able from Python's subprocess.
+There is no FFmpeg for `x86_64`. An APK that is built for it can do everything
+but add sound. The emulators from Android 11 on run the `arm64-v8a` APK as well.

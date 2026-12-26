@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/cookie_service.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 
 class CookieStatusWidget extends StatelessWidget {
@@ -23,7 +23,8 @@ class CookieStatusWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (icon, color, label) = _present(l10n);
+    final colors = context.colors;
+    final (icon, color, label) = _present(l10n, colors);
     if (compact) {
       return IconButton(
         tooltip: label,
@@ -31,17 +32,17 @@ class CookieStatusWidget extends StatelessWidget {
         icon: Stack(
           alignment: Alignment.center,
           children: [
-            Icon(Icons.cookie_outlined, color: color, size: 22),
+            const Icon(Icons.account_circle_outlined),
             Positioned(
               right: -2,
               bottom: -2,
               child: Container(
-                width: 10,
-                height: 10,
+                width: 12,
+                height: 12,
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.bg, width: 2),
+                  border: Border.all(color: colors.background, width: 2),
                 ),
               ),
             ),
@@ -50,69 +51,50 @@ class CookieStatusWidget extends StatelessWidget {
       );
     }
 
-    final borderRadius = BorderRadius.circular(10);
-    return Material(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: borderRadius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: borderRadius,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(color: color.withValues(alpha: 0.4)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
+    return Row(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
           ),
         ),
-      ),
+      ],
     );
   }
 
-  (IconData, Color, String) _present(AppLocalizations l10n) {
+  (IconData, Color, String) _present(AppLocalizations l10n, AppColors colors) {
+    // "0 days" says nothing.
+    final ageDays = this.ageDays == 0 ? null : this.ageDays;
     switch (status) {
       case CookieStatus.valid:
         return (
-          Icons.check_circle,
-          AppTheme.success,
-          ageDays == null ? l10n.cookiesOkNoAge : l10n.cookiesOkWithAge(ageDays!),
+          Icons.check_circle_rounded,
+          colors.cyan,
+          ageDays == null ? l10n.cookiesOkNoAge : l10n.cookiesOkWithAge(ageDays),
         );
       case CookieStatus.aging:
         return (
-          Icons.warning_amber,
-          AppTheme.warning,
+          Icons.schedule_rounded,
+          colors.amber,
           ageDays == null
               ? l10n.cookiesAgingNoAge
-              : l10n.cookiesAgingWithAge(ageDays!),
+              : l10n.cookiesAgingWithAge(ageDays),
         );
       case CookieStatus.expired:
         return (
-          Icons.error,
-          AppTheme.error,
+          Icons.error_rounded,
+          colors.red,
           ageDays == null
               ? l10n.cookiesExpiredNoAge
-              : l10n.cookiesExpiredWithAge(ageDays!),
+              : l10n.cookiesExpiredWithAge(ageDays),
         );
       case CookieStatus.missing:
         return (
-          Icons.help_outline,
-          AppTheme.muted,
+          Icons.account_circle_outlined,
+          colors.muted,
           l10n.noCookiesImported,
         );
     }

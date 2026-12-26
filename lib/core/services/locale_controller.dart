@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'safe_storage.dart';
+
 const String _storageKey = 'app_language';
 
 const Locale kDefaultLocale = Locale('tr');
@@ -20,7 +22,7 @@ class LocaleController {
   final FlutterSecureStorage _storage;
 
   Future<void> loadInitial() async {
-    final saved = await _storage.read(key: _storageKey);
+    final saved = await _storage.readOrNull(_storageKey);
     final code = saved == 'en' ? 'en' : 'tr';
     appLocale.value = code == 'en' ? kEnglishLocale : kDefaultLocale;
     await _pushToNative(code);

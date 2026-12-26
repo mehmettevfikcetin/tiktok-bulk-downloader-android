@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_colors.dart';
+import 'split_ring.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -8,57 +9,51 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    this.action,
+    this.actions = const [],
   });
 
   final IconData icon;
   final String title;
   final String body;
-  final Widget? action;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppTheme.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.outline),
-              ),
-              child: Icon(icon, size: 40, color: AppTheme.muted),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SplitRing(
+            value: 0.8,
+            size: 116,
+            working: true,
+            child: Icon(icon, size: 52),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
+              height: 1.25,
             ),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.onSurface,
-              ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              color: context.colors.muted,
+              height: 1.45,
             ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTheme.muted,
-                height: 1.4,
-              ),
-            ),
-            if (action != null) ...[
-              const SizedBox(height: 20),
-              action!,
-            ],
-          ],
-        ),
+          ),
+          if (actions.isNotEmpty) const SizedBox(height: 20),
+          for (final action in actions)
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: action),
+        ],
       ),
     );
   }

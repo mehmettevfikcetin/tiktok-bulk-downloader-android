@@ -3,19 +3,37 @@
 
   "appTitle": "TikTok Downloader",
 
-  "updateAvailableTitle": "Update available",
-  "updateAvailableBody": "A newer version of TikTok Downloader is available.\n\nCurrent: v{current}\n\nLatest: v{latest}",
-  "@updateAvailableBody": {
-    "placeholders": {
-      "current": {"type": "String"},
-      "latest": {"type": "String"}
-    }
-  },
+  "updateReady": "Version {version} is ready",
+  "@updateReady": {"placeholders": {"version": {"type": "String"}}},
+  "updateReadySub": "Your login and your list are kept.",
+  "updateReadySubSize": "{size} MB. Your login and your list are kept.",
+  "@updateReadySubSize": {"placeholders": {"size": {"type": "int"}}},
+  "updateAction": "Update",
+  "updateDownloading": "Downloading version {version}: {percent}%",
+  "@updateDownloading": {"placeholders": {"version": {"type": "String"}, "percent": {"type": "int"}}},
+  "updateInstalling": "Installing version {version}",
+  "@updateInstalling": {"placeholders": {"version": {"type": "String"}}},
+  "updateInstallingSub": "The app closes in a moment. Tap the notification or the app icon to go on where you were.",
+  "updateFailedDownload": "The new version could not be downloaded. Check your internet connection; the download goes on where it stopped.",
+  "updateFailedSpace": "There is no room for the new version on the phone. Free some space and try again.",
+  "updateFailedInstall": "The installation could not be opened. You can download the new version from its page and install it; do not uninstall the app.",
+  "updatePage": "Version page",
+  "updatePermissionTitle": "Permission, just once",
+  "updatePermissionBody": "Android asks you to let the app update itself. Turn on \"Allow from this source\" on the next page, then come back.",
+  "updateNotAllowed": "Not allowed. The app cannot update itself without the permission.",
+  "appVersionSub": "Version {version}. Tap to look for a newer one.",
+  "@appVersionSub": {"placeholders": {"version": {"type": "String"}}},
+  "appUpToDate": "You are using the newest version.",
+  "updateCheckFailed": "Could not look for a new version. Check your internet connection.",
   "later": "Later",
-  "download": "Download",
 
-  "onboardingTitle": "Set Up Cookies",
-  "onboardingIntro": "TikTok requires cookies from a logged-in browser to download your collections. Follow these steps:",
+  "logIn": "Log in to TikTok",
+  "logInShort": "Log in",
+  "logInSub": "On TikTok's own page; your password is not stored",
+  "loggedIn": "Logged in.",
+  "goOnWithoutLogin": "Go on without a login",
+  "loginLater": "You can log in later from the settings.",
+  "loginWithFile": "Other way: import a cookies.txt file",
   "onboardingStep1Title": "Install Firefox for Android",
   "onboardingStep1Body": "You need Firefox because Chrome on Android does not support extensions.",
   "openPlayStore": "Open Play Store",
@@ -40,32 +58,29 @@
     }
   },
 
-  "cookiesOkNoAge": "Cookies OK",
-  "cookiesOkWithAge": "Cookies OK ({days}d old)",
+  "cookiesOkNoAge": "Logged in",
+  "cookiesOkWithAge": "Logged in ({days}d)",
   "@cookiesOkWithAge": {
     "placeholders": {
       "days": {"type": "int"}
     }
   },
-  "cookiesAgingNoAge": "Cookies aging",
-  "cookiesAgingWithAge": "Cookies aging ({days}d)",
+  "cookiesAgingNoAge": "The login is getting old",
+  "cookiesAgingWithAge": "The login is getting old ({days}d)",
   "@cookiesAgingWithAge": {
     "placeholders": {
       "days": {"type": "int"}
     }
   },
-  "cookiesExpiredNoAge": "Cookies expired — re-import",
-  "cookiesExpiredWithAge": "Cookies expired ({days}d) — re-import",
+  "cookiesExpiredNoAge": "The login is old — log in again if something fails",
+  "cookiesExpiredWithAge": "The login is old ({days}d) — log in again if something fails",
   "@cookiesExpiredWithAge": {
     "placeholders": {
       "days": {"type": "int"}
     }
   },
-  "noCookiesImported": "No cookies imported",
+  "noCookiesImported": "Not logged in",
 
-  "pasteTikTokFirst": "Paste a TikTok URL first.",
-  "notATikTokUrl": "That does not look like a TikTok URL.",
-  "starting": "Starting…",
   "notificationsDenied": "Notifications denied. Downloads will still run, but progress will not be shown in the notification shade.",
   "failedToStartDownloads": "Failed to start downloads: {error}",
   "@failedToStartDownloads": {
@@ -79,20 +94,8 @@
       "error": {"type": "String"}
     }
   },
-  "retryFailed": "Retry failed: {error}",
-  "@retryFailed": {
-    "placeholders": {
-      "error": {"type": "String"}
-    }
-  },
-  "ffmpegInitFailed": "FFmpeg init failed: {error}",
-  "@ffmpegInitFailed": {
-    "placeholders": {
-      "error": {"type": "String"}
-    }
-  },
-  "reimportCookieTitle": "Re-import Cookie",
-  "reimportCookieSubtitle": "Pick a fresh cookies.txt",
+  "reimportCookieTitle": "Import cookies.txt",
+  "reimportCookieSubtitle": "Takes the login from a browser instead",
   "openSettingsAction": "Open Settings",
   "cookiesImported": "Cookies imported.",
   "reimportFailed": "Re-import failed: {error}",
@@ -103,29 +106,30 @@
   },
   "settingsTooltip": "Settings",
 
-  "cookiesNeededTitle": "Cookies needed",
-  "cookiesNeededBody": "Import a cookies.txt file to start fetching TikTok videos.",
-  "importCookie": "Import Cookie",
-  "singleVideoNotice": "This link contains a single video. To download collections, create a collection on TikTok and paste that link.",
+  "singleVideoNotice": "This link leads to a single post. To download many at once, use the link of a collection or profile.",
   "noVideosFoundTitle": "No videos found",
-  "noVideosFoundBody": "That URL returned no items. Try a different collection.",
-  "noVideosYetTitle": "No videos yet",
-  "noVideosYetBody": "Paste a TikTok collection URL above and tap Fetch Links.",
+  "noVideosFoundBody": "No videos were found behind this link. If the list is private or a collection, you may have to log in to TikTok.",
+  "noVideosYetTitle": "Start with a video link",
+  "noVideosYetBody": "In TikTok, tap Share and choose TikTok Downloader, or paste a link. Profiles and collections work too, and so do other sites such as YouTube and Instagram.",
 
-  "urlInputLabel": "Collection URL",
+  "urlInputLabel": "Video link",
   "urlInputHint": "https://www.tiktok.com/@user/collection/…",
   "fetchLinks": "Fetch Links",
-  "working": "Working…",
+  "fetchConnecting": "Connecting…",
+  "fetchFound": "{count, plural, one{{count} video found…} other{{count} videos found…}}",
+  "@fetchFound": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "sharedLinkWaits": "Link received. Tap Fetch Links once the current list is finished or cancelled.",
 
-  "videosFetched": "{total, plural, one{# video fetched} other{# videos fetched}}",
+  "videosFetched": "{total, plural, one{{total} video fetched} other{{total} videos fetched}}",
   "@videosFetched": {
     "placeholders": {
       "total": {"type": "int"}
     }
   },
-  "statDone": "Done",
-  "statSkipped": "Skipped",
-  "statFailed": "Failed",
   "doneOverTotal": "{completed}/{total}",
   "@doneOverTotal": {
     "placeholders": {
@@ -133,46 +137,90 @@
       "total": {"type": "int"}
     }
   },
-  "downloadingButton": "Downloading…",
   "startButton": "Start ({total})",
   "@startButton": {
     "placeholders": {
       "total": {"type": "int"}
     }
   },
-  "pauseComingSoon": "Pause coming soon",
   "pause": "Pause",
+  "stopping": "Stopping…",
   "cancel": "Cancel",
+  "retryAllFailed": "Retry failed ({count})",
+  "@retryAllFailed": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "selectAll": "Select all",
+  "selectedOfTotal": "{selected}/{total} selected",
+  "@selectedOfTotal": {
+    "placeholders": {
+      "selected": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
 
   "errorCopiedToClipboard": "Error copied to clipboard",
   "retry": "Retry",
+  "resume": "Continue",
+  "queueStopped": "Downloading stopped; the remaining videos were not tried. {reason}",
+  "@queueStopped": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
   "copy": "Copy",
   "viewFullError": "View full error",
   "errorScreenTitle": "Error",
   "unknownError": "Unknown error",
+  "errorBadCookies": "The login could not be read. Log in again.",
+  "errorNetwork": "Could not connect to the internet. Check your connection and try again.",
+  "errorLoginRequired": "This content is private or needs a login. Log in with an account that has access.",
+  "errorNotFound": "Content not found. It may have been deleted, or the link is wrong.",
+  "errorRegionBlocked": "The site does not provide this content. It may be deleted, or blocked for your region or network.",
+  "errorRejected": "TikTok refused the request. Wait a little and try again; if it keeps happening, log in again.",
+  "errorUnsupported": "This link is not supported. Try the link of the video's own page.",
+  "errorExtractionFailed": "The TikTok page could not be read. Log in again, or try again later; the engine updates itself.",
+  "errorSaveFailed": "The video was downloaded but could not be saved to the device. Check your free space.",
+  "errorUpdateFailed": "The engine could not be updated. Check your internet connection and try again.",
+  "errorUnexpected": "Unexpected error: {detail}",
+  "@errorUnexpected": {
+    "placeholders": {
+      "detail": {"type": "String"}
+    }
+  },
 
-  "sectionCookies": "Cookies",
+  "sectionCookies": "TikTok login",
   "sectionDownloadLocation": "Download location",
   "sectionAbout": "About",
   "sectionAppearance": "Appearance",
-  "reimportCookiesItem": "Re-import cookies",
-  "reimportCookiesItemSub": "Pick a fresh cookies.txt file",
-  "clearCookies": "Clear cookies",
-  "clearCookiesSub": "Returns to onboarding",
-  "downloadLocationBody": "Files are saved here. Folder selection is not configurable in this version.",
+  "reimportCookiesItem": "Import cookies.txt",
+  "reimportCookiesItemSub": "Takes the login from a browser instead",
+  "clearCookies": "Delete login",
+  "downloadLocationBody": "Tap to open the folder",
   "aboutAppName": "TikTok Downloader",
-  "versionLabel": "Version {version}",
-  "@versionLabel": {
+  "engine": "Engine",
+  "engineSub": "yt-dlp {version}. Updates itself; tap to look now.",
+  "@engineSub": {
     "placeholders": {
       "version": {"type": "String"}
     }
   },
-  "engine": "Engine",
-  "engineSub": "yt-dlp via Chaquopy",
-  "clearCookiesDialogTitle": "Clear cookies?",
-  "clearCookiesDialogBody": "You'll need to import cookies again before downloading. Existing downloads in your Downloads folder are not affected.",
-  "clear": "Clear",
-  "clearCookiesFailed": "Failed to clear cookies: {error}",
+  "engineUpToDate": "The engine is already up to date.",
+  "engineUpdatedTitle": "Engine updated",
+  "engineUpdatedBody": "yt-dlp {version} was downloaded. The app must restart to use it.",
+  "@engineUpdatedBody": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "restart": "Restart",
+  "restartBusy": "Downloads are running. The new engine will be used once they finish and the app is restarted.",
+  "clearCookiesDialogTitle": "Delete the login?",
+  "clearCookiesDialogBody": "The login is deleted from this app and you return to the start screen. Public content can still be downloaded. Your downloaded files are not affected.",
+  "clear": "Delete",
+  "clearCookiesFailed": "The login could not be deleted: {error}",
   "@clearCookiesFailed": {
     "placeholders": {
       "error": {"type": "String"}
@@ -184,11 +232,74 @@
   "languageEnglish": "English",
 
   "statusSaved": "Saved",
-  "statusSkipped": "Skipped",
+  "statusSkipped": "Already saved",
   "statusFailed": "Failed",
   "statusCancelled": "Cancelled",
   "statusDownloading": "Downloading",
+  "statusWaitingNetwork": "Waiting for internet",
   "statusPaused": "Paused",
   "statusQueued": "Queued",
-  "statusDone": "Done"
+  "statusDone": "Done",
+
+  "paste": "Paste",
+  "clipboardHasNoLink": "There is no link on the clipboard.",
+  "videosSaved": "videos saved",
+  "countSkipped": "{count} already saved",
+  "@countSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "countFailed": "{count} failed",
+  "@countFailed": {"placeholders": {"count": {"type": "int"}}},
+  "openDownloads": "Open downloads",
+  "openDownloadsYourself": "Look in the folder Download/TikTok Downloader of your files app.",
+  "fileNotFound": "The file was not found. It may have been deleted or moved to another folder.",
+  "storageNeeded": "Saving videos needs the storage permission.",
+  "notDownloadedTitle": "Not downloaded",
+  "howItWorks": "How does it work?",
+  "howItWorksSub": "Opens the short exercise again",
+  "skip": "Skip",
+  "next": "Continue",
+  "close": "Close",
+  "tourShareTitle": "Tap Share",
+  "tourShareBody": "On a video you like, tap Share and then TikTok Downloader. You can try it here.",
+  "tourShareDoneTitle": "The link is here",
+  "tourShareDoneBody": "There is no need to copy and paste. The link of a profile or collection brings all of its videos. Videos of other sites download the same way.",
+  "tourShareButton": "Share",
+  "tourPickTitle": "Choose what you want",
+  "tourPickBody": "Tap covers to choose them or leave them out, then tap Start.",
+  "tourRunTitle": "The covers get their colour",
+  "tourRunBody": "As the colour rises, the video comes in. In a real download you can turn the screen off or use another app.",
+  "tourDoneTitle": "That is all",
+  "tourDoneBody": "The files are saved in the folder Download/TikTok Downloader. Tap a saved cover to open its video.",
+  "loginTitle": "Do you need to log in?",
+  "loginNotNeeded": "Without a login",
+  "loginNotNeededBody": "Public videos, photo posts and profiles",
+  "loginNeeded": "With a login",
+  "loginNeededBody": "Collections as well, and everything that only your account can see",
+  "sectionFeel": "Sound and vibration",
+  "sounds": "Sounds",
+  "soundsSub": "In the app and when a download is finished. Silent when your phone is.",
+  "haptics": "Vibration",
+  "hapticsSub": "When choosing, starting and finishing",
+  "theme": "Theme",
+  "themeSystem": "Like the phone",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+
+  "licenses": "Open source licences",
+
+  "noVideosFoundBodyOther": "No videos were found behind this link.",
+  "pasteLinkFirst": "Paste a video link first.",
+  "notALink": "There is no link in this text.",
+  "fetchUpdating": "Updating the engine, then trying again…",
+  "clearList": "Clear",
+  "clearListFailed": "The list could not be cleared: {error}",
+  "@clearListFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "errorExtractionFailedOther": "The site could not be read. Try again later; the engine updates itself.",
+  "errorRejectedOther": "The site refused the request. Wait a little and try again. Some sites do not let apps download.",
+  "errorLoginRequiredOther": "This content is private, or the site asks for a login. In this app you can only log in to TikTok.",
+  "errorLive": "Live streams cannot be downloaded. Try the recording once it is over.",
+  "errorDrm": "This site protects its videos against copying, so they cannot be downloaded."
 }

@@ -17,6 +17,7 @@ if (keystorePropertiesFile.exists()) {
 
 // Per-ABI builds: pass -PtargetAbi=<abi> to scope the build to a single ABI.
 // Default (no property) is arm64-v8a — Chaquopy Python 3.12 does not support armeabi-v7a.
+val targetAbi = project.findProperty("targetAbi") as String? ?: "arm64-v8a"
 
 android {
     namespace = "com.tevfik.tiktok_downloader"
@@ -41,7 +42,7 @@ android {
 
         ndk {
             abiFilters.clear()
-            abiFilters += listOf(project.findProperty("targetAbi") as String? ?: "arm64-v8a")
+            abiFilters += targetAbi
         }
     }
 
@@ -74,7 +75,12 @@ android {
 
     packaging {
         jniLibs {
+            // FFmpeg can only be run from a file, and the download is smaller.
             useLegacyPackaging = true
+            // A Flutter package brings its library for every ABI. A phone that
+            // prefers one of the others would then look there for all of them.
+            excludes += (setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") - targetAbi)
+                .map { "lib/$it/**" }
         }
     }
 }
@@ -83,7 +89,7 @@ chaquopy {
     defaultConfig {
         version = "3.12"
         pip {
-            install("yt-dlp")
+            install("-r", "requirements.txt")
         }
     }
 }

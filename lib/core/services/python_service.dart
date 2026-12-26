@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../models/download_progress_event.dart';
+import '../models/saved_queue.dart';
 import '../models/tiktok_video.dart';
 
 class PythonService {
@@ -13,8 +16,10 @@ class PythonService {
   static const EventChannel _downloadProgressChannel =
       EventChannel('com.tevfik.tiktok_downloader/download_progress');
 
-  Stream<String> get linkProgressStream =>
-      _progressChannel.receiveBroadcastStream().map((event) => event.toString());
+  /// How many videos of a list were found so far, beginning with 0; or -1 while
+  /// a newer yt-dlp is being looked for, after which it begins again.
+  Stream<int> get linkProgressStream =>
+      _progressChannel.receiveBroadcastStream().cast<int>();
 
   Stream<DownloadProgressEvent> get downloadProgressStream =>
       _downloadProgressChannel
@@ -30,64 +35,65 @@ class PythonService {
     return result;
   }
 
-  Future<String> initFfmpeg() async {
-    final result = await _channel.invokeMethod<String>('initFfmpeg');
-    if (result == null) {
-      throw StateError('initFfmpeg returned null');
-    }
-    return result;
-  }
+  /// Downloads the latest yt-dlp, which is used after [restartApp]. Returns its
+  /// version, or null when there is nothing newer.
+  Future<String?> updateEngine() =>
+      _channel.invokeMethod<String>('updateEngine');
 
-  Future<String> testDownload(String url, String outputDir) async {
-    final result = await _channel.invokeMethod<String>('testDownload', {
-      'url': url,
-      'outputDir': outputDir,
-    });
-    if (result == null) {
-      throw StateError('testDownload returned null');
-    }
-    return result;
-  }
+  /// Fails with the code `BUSY` while downloads are running.
+  Future<void> restartApp() => _channel.invokeMethod<void>('restartApp');
 
   Future<void> setCookiePath(String path) async {
     await _channel.invokeMethod<void>('setCookiePath', {'path': path});
   }
 
+  /// Fetches a list. It is kept on disk as the new queue.
   Future<List<TikTokVideo>> fetchLinks(String url) async {
-    final raw = await _channel.invokeMethod<List<dynamic>>('fetchLinks', {
+    final json = await _channel.invokeMethod<String>('fetchLinks', {
       'url': url,
     });
-    if (raw == null) {
+    if (json == null) {
       throw StateError('fetchLinks returned null');
     }
-    return raw
-        .whereType<Map<dynamic, dynamic>>()
-        .map(TikTokVideo.fromMap)
-        .toList(growable: false);
+    return [
+      for (final video in jsonDecode(json) as List)
+        TikTokVideo.fromMap(video as Map<String, dynamic>),
+    ];
   }
 
-  Future<void> startDownloads(List<TikTokVideo> videos) async {
-    final payload = videos
-        .map((v) => {
-              'id': v.id,
-              'url': v.url,
-              'title': v.title,
-            })
-        .toList(growable: false);
-    await _channel.invokeMethod<void>('startDownloads', {'videos': payload});
+  /// The queue as it is on disk. When the app is [opening], one that is over and
+  /// was shown before is dropped.
+  Future<SavedQueue> loadQueue({bool opening = false}) async {
+    final answer = await _channel
+        .invokeMapMethod<String, Object?>('loadQueue', {'opening': opening});
+    if (answer == null) {
+      throw StateError('loadQueue returned null');
+    }
+    return SavedQueue.fromJson(
+      answer['queue']! as String,
+      running: answer['running']! as bool,
+    );
   }
 
-  Future<void> pauseDownloads() async {
-    await _channel.invokeMethod<void>('pauseDownloads');
-  }
+  /// Downloads the videos of the list that have these [ids].
+  Future<void> startDownloads(List<String> ids) =>
+      _channel.invokeMethod<void>('startDownloads', {'ids': ids});
 
-  Future<void> cancelDownloads() async {
-    await _channel.invokeMethod<void>('cancelDownloads');
-  }
+  Future<void> resumeDownloads() =>
+      _channel.invokeMethod<void>('resumeDownloads');
 
-  Future<bool> isDownloadServiceRunning() async {
-    final result =
-        await _channel.invokeMethod<bool>('isDownloadServiceRunning');
-    return result ?? false;
-  }
+  Future<void> retryFailedDownloads() =>
+      _channel.invokeMethod<void>('retryFailedDownloads');
+
+  Future<void> retryDownload(String videoId) =>
+      _channel.invokeMethod<void>('retryDownload', {'id': videoId});
+
+  Future<void> pauseDownloads() =>
+      _channel.invokeMethod<void>('pauseDownloads');
+
+  Future<void> cancelDownloads() =>
+      _channel.invokeMethod<void>('cancelDownloads');
+
+  /// Drops the list. The saved files stay.
+  Future<void> clearQueue() => _channel.invokeMethod<void>('clearQueue');
 }

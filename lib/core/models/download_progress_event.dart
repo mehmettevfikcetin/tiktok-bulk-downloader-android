@@ -1,6 +1,7 @@
 enum DownloadStatus {
   queued,
   downloading,
+  waitingNetwork,
   completed,
   skipped,
   error,
@@ -13,6 +14,8 @@ DownloadStatus _parseStatus(String? raw) {
   switch (raw) {
     case 'downloading':
       return DownloadStatus.downloading;
+    case 'waiting_network':
+      return DownloadStatus.waitingNetwork;
     case 'completed':
       return DownloadStatus.completed;
     case 'skipped':

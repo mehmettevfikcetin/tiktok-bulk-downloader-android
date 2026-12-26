@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as in lib/core/theme/app_colors.dart. -->
+<resources>
+    <color name="background">#FFFFFF</color>
+    <color name="raised">#F1F3F5</color>
+    <color name="text">#000000</color>
+    <color name="muted">#59636C</color>
+    <!-- That of the app icon. -->
+    <color name="accent">#00A9B8</color>
+</resources>

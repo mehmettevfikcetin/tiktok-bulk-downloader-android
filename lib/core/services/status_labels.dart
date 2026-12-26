@@ -16,6 +16,8 @@ String downloadStatusLabel(BuildContext context, DownloadStatus status) {
       return l10n.statusCancelled;
     case DownloadStatus.downloading:
       return l10n.statusDownloading;
+    case DownloadStatus.waitingNetwork:
+      return l10n.statusWaitingNetwork;
     case DownloadStatus.paused:
       return l10n.statusPaused;
     case DownloadStatus.queued:
