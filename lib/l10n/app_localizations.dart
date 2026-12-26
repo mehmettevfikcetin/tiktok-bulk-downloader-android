@@ -1165,6 +1165,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This site protects its videos against copying, so they cannot be downloaded.'**
   String get errorDrm;
+
+  /// No description provided for @qualityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video quality'**
+  String get qualityTitle;
+
+  /// No description provided for @qualityBestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get qualityBestShort;
+
+  /// No description provided for @qualityBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality'**
+  String get qualityBest;
+
+  /// No description provided for @qualityBestIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality ({quality})'**
+  String qualityBestIs(String quality);
+
+  /// No description provided for @qualityAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'{quality} at most'**
+  String qualityAtMost(String quality);
 }
 
 class _AppLocalizationsDelegate

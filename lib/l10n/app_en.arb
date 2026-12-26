@@ -301,5 +301,20 @@
   "errorRejectedOther": "The site refused the request. Wait a little and try again. Some sites do not let apps download.",
   "errorLoginRequiredOther": "This content is private, or the site asks for a login. In this app you can only log in to TikTok.",
   "errorLive": "Live streams cannot be downloaded. Try the recording once it is over.",
-  "errorDrm": "This site protects its videos against copying, so they cannot be downloaded."
+  "errorDrm": "This site protects its videos against copying, so they cannot be downloaded.",
+  "qualityTitle": "Video quality",
+  "qualityBestShort": "Best",
+  "qualityBest": "Best quality",
+  "qualityBestIs": "Best quality ({quality})",
+  "@qualityBestIs": {
+    "placeholders": {
+      "quality": {"type": "String"}
+    }
+  },
+  "qualityAtMost": "{quality} at most",
+  "@qualityAtMost": {
+    "placeholders": {
+      "quality": {"type": "String"}
+    }
+  }
 }

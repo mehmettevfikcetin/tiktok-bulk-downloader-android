@@ -20,19 +20,27 @@ def is_tiktok(url):
     return bool(_TIKTOK_RE.match(url or ''))
 
 
-def options(url):
-    """What yt-dlp is told for this link, besides what it is always told."""
+def options(url, quality=None):
+    """What yt-dlp is told for this link, besides what it is always told.
+
+    `quality` is how many lines the picture may have at most, None for any.
+    """
+    sort = [
+        'res:{}'.format(quality) if quality else 'res', 'fps',
+        # What every player and screen can show, if the size is the same.
+        'hdr:sdr', 'vcodec:h264', 'acodec:aac',
+    ]
     if is_tiktok(url):
         return {
             'http_headers': _TIKTOK_HEADERS,
             'extractor_args': {'tiktok': {'api_hostname': ['api22-normal-c-useast2a.tiktokv.com']}},
             'format': 'bv*+ba/b[ext=mp4]/b',
+            'format_sort': sort,
         }
     return {
         # YouTube marks what it has blown up from a smaller picture with -sr.
         'format': 'bv*[format_id!$=-sr]+ba/bv*+ba/b',
-        # Other sites offer up to 8K, in formats that not every phone can play.
-        'format_sort': ['res:1080', 'vcodec:h264', 'acodec:aac'],
+        'format_sort': sort,
     }
 
 

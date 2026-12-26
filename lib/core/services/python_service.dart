@@ -75,9 +75,13 @@ class PythonService {
     );
   }
 
-  /// Downloads the videos of the list that have these [ids].
-  Future<void> startDownloads(List<String> ids) =>
-      _channel.invokeMethod<void>('startDownloads', {'ids': ids});
+  /// Downloads the videos of the list that have these [ids], their pictures with
+  /// [quality] lines at most.
+  Future<void> startDownloads(List<String> ids, {int? quality}) =>
+      _channel.invokeMethod<void>(
+        'startDownloads',
+        {'ids': ids, 'quality': quality},
+      );
 
   Future<void> resumeDownloads() =>
       _channel.invokeMethod<void>('resumeDownloads');

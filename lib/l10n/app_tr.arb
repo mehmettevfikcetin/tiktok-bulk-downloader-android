@@ -192,5 +192,10 @@
   "errorRejectedOther": "Site isteği reddetti. Biraz bekleyip tekrar deneyin. Bazı siteler uygulamaların indirmesine izin vermiyor.",
   "errorLoginRequiredOther": "Bu içerik özel ya da site giriş istiyor. Bu uygulamada yalnızca TikTok hesabıyla giriş yapılabiliyor.",
   "errorLive": "Canlı yayınlar indirilemez. Yayın bitince kaydını deneyin.",
-  "errorDrm": "Bu site videolarını kopya korumasıyla yayınlıyor, indirilemez."
+  "errorDrm": "Bu site videolarını kopya korumasıyla yayınlıyor, indirilemez.",
+  "qualityTitle": "Video kalitesi",
+  "qualityBestShort": "En yüksek",
+  "qualityBest": "En yüksek kalite",
+  "qualityBestIs": "En yüksek kalite ({quality})",
+  "qualityAtMost": "En fazla {quality}"
 }

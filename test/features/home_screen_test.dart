@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tiktok_downloader/core/services/cookie_service.dart';
 import 'package:tiktok_downloader/features/home/home_screen.dart';
+import 'package:tiktok_downloader/features/home/widgets/queue_panel.dart';
 import 'package:tiktok_downloader/l10n/app_localizations.dart';
 
 const _python = MethodChannel('com.tevfik.tiktok_downloader/python');
@@ -131,7 +132,11 @@ void main() {
         case 'startDownloads':
           if (!canSave) throw PlatformException(code: 'NO_STORAGE');
           running = true;
-          calls.add('start ${((call.arguments as Map)['ids'] as List).join(',')}');
+          final arguments = call.arguments as Map;
+          calls.add([
+            'start ${(arguments['ids'] as List).join(',')}',
+            if (arguments['quality'] != null) 'in ${arguments['quality']}',
+          ].join(' '));
         case 'resumeDownloads' || 'retryFailedDownloads':
           running = true;
           calls.add(call.method);
@@ -203,6 +208,19 @@ void main() {
   }) async {
     await tester.enterText(find.byType(TextField), link);
     await tester.tap(find.text('Bağlantıları Getir'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chooseQuality(WidgetTester tester, String quality) async {
+    await tester.tap(find.byKey(const Key('quality')));
+    await tester.pumpAndSettle();
+    // On a small screen the last ones are further down.
+    final choice = find.widgetWithText(ListTile, quality);
+    await tester.scrollUntilVisible(choice, 60,
+        scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(choice);
+    await tester.pumpAndSettle();
+    await tester.tap(choice);
     await tester.pumpAndSettle();
   }
 
@@ -500,6 +518,173 @@ void main() {
 
     expect(calls, ['retryFailedDownloads']);
     expect(find.text('İptal'), findsOneWidget);
+  });
+
+  group('the quality', () {
+    const known = [
+      {'label': 2160, 'res': 2160, 'size': 734003200},
+      {'label': 1080, 'res': 1072, 'size': 94371840},
+      {'label': 720, 'res': 720, 'size': null},
+    ];
+
+    Finder onButton(String text) => find.descendant(
+          of: find.byKey(const Key('quality')),
+          matching: find.text(text),
+        );
+
+    testWidgets('is the best unless something else is chosen', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [
+        {..._video('1'), 'qualities': known},
+      ];
+      await fetch(tester);
+      expect(onButton('4K'), findsOneWidget);
+
+      await tester.tap(find.text('Başlat (1)'));
+      await tester.pumpAndSettle();
+
+      expect(calls.last, 'start 1');
+      expect(find.byKey(const Key('quality')), findsNothing,
+          reason: 'too late now');
+    });
+
+    testWidgets('of a video can be chosen, with its size', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [
+        {..._video('1'), 'qualities': known},
+      ];
+      await fetch(tester);
+      await tester.tap(find.byKey(const Key('quality')));
+      await tester.pumpAndSettle();
+      expect(find.text('En yüksek kalite (4K)'), findsOneWidget);
+      expect(find.text('700 MB'), findsOneWidget);
+      expect(find.text('90 MB'), findsOneWidget);
+      await tester.tap(find.text('1080p'));
+      await tester.pumpAndSettle();
+      expect(onButton('1080p'), findsOneWidget);
+      expect(find.text('90 MB'), findsNothing, reason: 'the sheet is closed');
+
+      await tester.tap(find.text('Başlat (1)'));
+      await tester.pumpAndSettle();
+
+      expect(calls.last, 'start 1 in 1072');
+    });
+
+    testWidgets('of a list is a limit', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [
+        {..._video('1'), 'url': 'https://youtu.be/1'},
+        {..._video('2'), 'url': 'https://youtu.be/2', 'qualities': known},
+      ];
+      await fetch(tester);
+      expect(onButton('En yüksek'), findsOneWidget);
+
+      await chooseQuality(tester, 'En fazla 720p');
+      expect(onButton('En fazla 720p'), findsOneWidget);
+      await tester.tap(find.text('Başlat (2)'));
+      await tester.pumpAndSettle();
+
+      expect(calls.last, 'start 1,2 in 720');
+    });
+
+    testWidgets('of a TikTok list has what TikTok has', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [_video('1'), _video('2')];
+      await fetch(tester);
+
+      await tester.tap(find.byKey(const Key('quality')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('En fazla'), findsNWidgets(2));
+      await tester.tap(find.text('En fazla 540p'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Başlat (2)'));
+      await tester.pumpAndSettle();
+      expect(calls.last, 'start 1,2 in 576', reason: 'TikTok calls that 540');
+    });
+
+    testWidgets('is the best again for the next list', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [
+        {..._video('1'), 'qualities': known},
+      ];
+      await fetch(tester);
+      await chooseQuality(tester, '720p');
+
+      nextFetch = [
+        {..._video('2'), 'qualities': known},
+      ];
+      await fetch(tester);
+
+      expect(onButton('4K'), findsOneWidget);
+    });
+
+    testWidgets('can be tried again with a single video', (tester) async {
+      await pumpHome(tester);
+      nextFetch = [
+        {..._video('1'), 'qualities': known},
+      ];
+      await fetch(tester);
+      await tester.tap(find.text('Başlat (1)'));
+      await tester.pumpAndSettle();
+      save([
+        {..._video('1'), 'qualities': known, 'status': 'completed'},
+      ]);
+      await finish(tester, completed: 1);
+      expect(find.textContaining('Başlat'), findsNothing);
+
+      await chooseQuality(tester, '720p');
+      expect(find.text('İndirilenleri aç'), findsOneWidget,
+          reason: 'the first file is still there');
+      await tester.tap(find.text('Başlat (1)'));
+      await tester.pumpAndSettle();
+
+      expect(calls.last, 'start 1 in 720');
+    });
+
+    testWidgets('is not asked for where there is only one', (tester) async {
+      await pumpHome(tester);
+      for (final qualities in [
+        <Map<String, Object?>>[],
+        [known.first],
+      ]) {
+        nextFetch = [
+          {..._video('1'), 'qualities': qualities},
+        ];
+        await fetch(tester);
+
+        expect(find.byKey(const Key('quality')), findsNothing);
+        expect(find.text('Başlat (1)'), findsOneWidget);
+      }
+    });
+
+    testWidgets('takes no room of its own', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 740);
+      addTearDown(tester.view.reset);
+      await pumpHome(tester);
+      nextFetch = [
+        {
+          ..._video('1'),
+          'qualities': [known.first],
+        },
+      ];
+      await fetch(tester);
+      final without = tester.getRect(find.byType(QueueActions));
+
+      nextFetch = [
+        {..._video('1'), 'qualities': known},
+      ];
+      await fetch(tester);
+
+      expect(tester.getRect(find.byType(QueueActions)), without);
+      final start = tester.getRect(find.byType(FilledButton).last);
+      final quality = tester.getRect(find.byKey(const Key('quality')));
+      expect(quality.height, start.height);
+      expect(quality.height, greaterThanOrEqualTo(48), reason: 'for a finger');
+      expect(quality.width, lessThan(start.width));
+      expect(find.byTooltip('Video kalitesi'), findsOneWidget);
+    });
   });
 
   group('a link shared from another app', () {
@@ -830,6 +1015,8 @@ void main() {
           await tester.tap(find.byTooltip('Yapıştır'));
           await tester.pumpAndSettle();
           expect(find.text('Başlat (40)'), findsOneWidget);
+          await chooseQuality(tester, 'En fazla 540p');
+          expect(find.text('Video kalitesi'), findsNothing);
 
           await tester.tap(find.text('Başlat (40)'));
           await tester.pumpAndSettle();
@@ -845,6 +1032,34 @@ void main() {
           await tester.tap(find.text('Başarısızları Dene (9)'));
           await tester.pumpAndSettle();
           expect(calls.last, 'retryFailedDownloads');
+
+          // The most there can be: start, quality and the saved files.
+          await finish(tester, completed: 40);
+          final video = {
+            ..._video('1'),
+            'qualities': [
+              for (final lines in [4320, 2160, 1440, 1080, 720, 480, 360, 240, 144])
+                {'label': lines, 'res': lines, 'size': lines * 1000000},
+            ],
+          };
+          nextFetch = [video];
+          await tester.ensureVisible(find.text('Temizle'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Temizle'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Yapıştır'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Başlat (1)'));
+          await tester.pumpAndSettle();
+          save([
+            {...video, 'status': 'completed'},
+          ]);
+          await finish(tester, completed: 1);
+          await chooseQuality(tester, '144p');
+          expect(find.text('İndirilenleri aç'), findsOneWidget);
+          await tester.tap(find.text('Başlat (1)'));
+          await tester.pumpAndSettle();
+          expect(calls.last, 'start 1 in 144');
         });
       }
     }

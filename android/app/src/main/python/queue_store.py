@@ -23,13 +23,17 @@ CREATE TABLE IF NOT EXISTS videos (
     error TEXT,
     turn INTEGER,  -- place among the waiting videos, NULL when not waiting
     selected INTEGER NOT NULL DEFAULT 1,  -- whether the user chose it for the queue
-    item INTEGER  -- which video of a post with several, NULL when there is one
+    item INTEGER,  -- which video of a post with several, NULL when there is one
+    qualities TEXT  -- see link_fetcher.py, as JSON; NULL when they are not known
 );
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT);
+-- What was saved in which quality, also of earlier lists. 0 is the best.
+CREATE TABLE IF NOT EXISTS saved (id TEXT, quality INTEGER, PRIMARY KEY (id, quality));
 '''
 
 _STOP_REASON = 'stop_reason'
 _BEGUN = 'begun'  # whether the list was ever started
+_QUALITY = 'quality'  # the most lines that the user wants, None for any
 _SEEN = 'seen'  # whether the app has shown it since it was over
 
 _default = None
@@ -74,6 +78,8 @@ class QueueStore:
                 db.execute('ALTER TABLE videos ADD COLUMN selected INTEGER NOT NULL DEFAULT 1')
             if 'item' not in columns:
                 db.execute('ALTER TABLE videos ADD COLUMN item INTEGER')
+            if 'qualities' not in columns:
+                db.execute('ALTER TABLE videos ADD COLUMN qualities TEXT')
         except BaseException:
             db.close()
             raise
@@ -90,10 +96,12 @@ class QueueStore:
         with self._lock, self._db:
             self._clear()
             self._db.executemany(
-                'INSERT OR IGNORE INTO videos (position, id, url, title, thumbnail, duration, item)'
-                ' VALUES (?, ?, ?, ?, ?, ?, ?)',
+                'INSERT OR IGNORE INTO videos'
+                ' (position, id, url, title, thumbnail, duration, item, qualities)'
+                ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 ((i, v['id'] or v['url'], v['url'], v['title'], v['thumbnail'], v['duration'],
-                  v.get('item')) for i, v in enumerate(videos)))
+                  v.get('item'), None if v.get('qualities') is None else json.dumps(v['qualities']))
+                 for i, v in enumerate(videos)))
 
     def clear(self):
         """No list any more. The files that were saved are not touched."""
@@ -102,10 +110,10 @@ class QueueStore:
 
     def _clear(self):
         self._db.execute('DELETE FROM videos')
-        for name in (_STOP_REASON, _BEGUN, _SEEN):
+        for name in (_STOP_REASON, _BEGUN, _SEEN, _QUALITY):
             self._set(name, None)
 
-    def start(self, ids=None):
+    def start(self, ids=None, quality=None):
         """The videos with these ids, or all, wait again in the order of the list.
         The others keep their results but are no longer part of the queue."""
         with self._lock, self._db:
@@ -119,6 +127,7 @@ class QueueStore:
                 'UPDATE videos SET turn = position, status = NULL, error = NULL WHERE selected')
             self._set(_STOP_REASON, None)
             self._set(_BEGUN, '1')
+            self._set(_QUALITY, quality)
 
     def retry_failed(self):
         """The failed videos wait again; the others stay as they are."""
@@ -157,6 +166,22 @@ class QueueStore:
                 (status, error, video_id))
             self._set(_SEEN, None)
 
+    def remember_qualities(self, video_id, qualities):
+        """In which qualities a video is there now."""
+        with self._lock, self._db:
+            self._db.execute('DELETE FROM saved WHERE id = ?', (video_id,))
+            self._db.executemany(
+                'INSERT INTO saved (id, quality) VALUES (?, ?)',
+                ((video_id, quality) for quality in {q or 0 for q in qualities}))
+
+    def saved_qualities(self, video_id):
+        """In which qualities a video was saved, None for the best. That is also
+        what it counts as when it is from before there was a choice."""
+        with self._lock:
+            rows = self._db.execute(
+                'SELECT quality FROM saved WHERE id = ?', (video_id,)).fetchall()
+        return {row['quality'] or None for row in rows} or {None}
+
     def stopped(self, reason):
         """Notes the error code that made the queue stop by itself."""
         self.remember(_STOP_REASON, reason)
@@ -181,10 +206,11 @@ class QueueStore:
                 else:
                     self._set(_SEEN, '1')
             videos = self._db.execute(
-                'SELECT id, url, title, thumbnail, duration, status, error, selected'
+                'SELECT id, url, title, thumbnail, duration, status, error, selected, qualities'
                 ' FROM videos ORDER BY position').fetchall()
             return json.dumps({
-                'videos': [dict(v) for v in videos],
+                'videos': [
+                    {**dict(v), 'qualities': json.loads(v['qualities'] or 'null')} for v in videos],
                 'waiting': self.waiting_count(),
                 'stopReason': self.stop_reason(),
             })
@@ -213,6 +239,10 @@ class QueueStore:
         with self._lock:
             return self._db.execute(
                 'SELECT id, url, title, status, item FROM videos WHERE id = ?', (video_id,)).fetchone()
+
+    def quality(self):
+        chosen = self.setting(_QUALITY)
+        return chosen and int(chosen)
 
     def stop_reason(self):
         return self.setting(_STOP_REASON)

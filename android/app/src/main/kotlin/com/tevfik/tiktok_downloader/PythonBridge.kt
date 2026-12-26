@@ -192,8 +192,9 @@ object PythonBridge {
                         if (ids == null) {
                             result.error("BAD_ARGS", "ids are required", null)
                         } else {
+                            val quality = call.argument<Int>("quality")
                             startQueue(result, appContext) {
-                                it.callAttr("start", ids.toTypedArray())
+                                it.callAttr("start", ids.toTypedArray(), quality)
                             }
                         }
                     }

@@ -168,7 +168,10 @@ object FileStorageHelper {
         return names
     }
 
-    /** The saved file of a post, or the first of its pictures; null if it is gone. */
+    /**
+     * The saved file of a post, or the first of its pictures; null if it is gone.
+     * Of a video that was saved in several qualities it is the last one.
+     */
     fun findSaved(context: Context, id: String): Uri? {
         if (id.isEmpty()) return null
         // MediaStore is asked on every Android: other apps cannot open a plain
@@ -188,11 +191,15 @@ object FileStorageHelper {
         return try {
             context.contentResolver.query(
                 files,
-                arrayOf(MediaStore.MediaColumns._ID),
+                arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.MIME_TYPE),
                 "$path LIKE ? ESCAPE '!'",
                 arrayOf("%$FOLDER/%!_$id%"),
                 MediaStore.MediaColumns._ID
-            )?.use { if (it.moveToFirst()) ContentUris.withAppendedId(files, it.getLong(0)) else null }
+            )?.use {
+                if (!it.moveToFirst()) return null
+                if (it.getString(1)?.startsWith("video/") == true) it.moveToLast()
+                ContentUris.withAppendedId(files, it.getLong(0))
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "findSaved failed", t)
             null

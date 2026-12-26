@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../common/split_button.dart';
 import '../../common/split_ring.dart';
+import 'quality_button.dart';
 
 extension on DownloadQueueService {
   int get finished => completedCount + skippedCount + errorCount;
@@ -109,7 +110,8 @@ class QueueStatus extends StatelessWidget {
       );
 }
 
-/// What can be done with the queue now, side by side or [stacked].
+/// What can be done with the queue now, side by side or [stacked]. The quality
+/// is always beside the start button, and what else there is then goes below.
 class QueueActions extends StatelessWidget {
   const QueueActions({
     super.key,
@@ -137,12 +139,13 @@ class QueueActions extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final primary = _primary(l10n);
     final secondary = _secondary(context, l10n);
-    if (stacked) {
+    final choosing = queue.canChooseQuality;
+    if (stacked || choosing) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          primary,
+          choosing ? _withQuality(primary) : primary,
           if (secondary != null) ...[const SizedBox(height: 10), secondary],
         ],
       );
@@ -157,6 +160,19 @@ class QueueActions extends StatelessWidget {
       ],
     );
   }
+
+  Widget _withQuality(Widget primary) => LayoutBuilder(
+        builder: (_, area) => Row(
+          children: [
+            Expanded(child: primary),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: area.maxWidth * 0.4),
+              child: QualityButton(queue: queue),
+            ),
+          ],
+        ),
+      );
 
   /// The one thing that is most likely wanted next.
   Widget _primary(AppLocalizations l10n) {

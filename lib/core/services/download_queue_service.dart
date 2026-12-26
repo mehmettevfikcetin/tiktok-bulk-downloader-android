@@ -6,6 +6,7 @@ import '../models/download_progress_event.dart';
 import '../models/saved_queue.dart';
 import '../models/tiktok_video.dart';
 import 'python_service.dart';
+import 'shared_link.dart';
 
 /// How a run of the queue ended.
 enum QueueEnd { done, failed, paused, cancelled }
@@ -92,14 +93,78 @@ class DownloadQueueService extends ChangeNotifier {
     return percent / 100 / _queued.length;
   }
 
-  /// Whether a video is ticked that no queue has dealt with yet.
-  bool get hasNewSelection => _selected.any(
+  /// Whether a video is ticked that no queue has dealt with yet, or not in this
+  /// quality.
+  bool get hasNewSelection =>
+      _videos.length == 1 && _quality != _startedQuality ||
+      _selected.any(
         (id) => !const {
           DownloadStatus.completed,
           DownloadStatus.skipped,
           DownloadStatus.error,
         }.contains(_eventsById[id]?.status),
       );
+
+  /// What the user wants for the next start, and had for the last one: the most
+  /// lines of the picture, or null for the best there is.
+  int? _quality;
+  int? _startedQuality;
+
+  /// What sites offer that do not say so in their lists. TikTok's smallest one
+  /// has a few lines more than its name says.
+  static const _usual = [
+    VideoQuality(label: 2160, res: 2160),
+    VideoQuality(label: 1440, res: 1440),
+    VideoQuality(label: 1080, res: 1080),
+    VideoQuality(label: 720, res: 720),
+    VideoQuality(label: 480, res: 480),
+    VideoQuality(label: 360, res: 360),
+  ];
+  static const _usualForTikTok = [
+    VideoQuality(label: 720, res: 720),
+    VideoQuality(label: 540, res: 576),
+  ];
+
+  int? get quality => _quality;
+
+  /// The best quality of all videos, if it is known.
+  VideoQuality? get bestQuality => _allQualities?.firstOrNull;
+
+  /// What can be chosen instead of the best one, beginning with the next best.
+  List<VideoQuality> get qualities =>
+      _allQualities?.skip(1).toList() ??
+      (_videos.every((video) => isTikTokLink(video.url))
+          ? _usualForTikTok
+          : _usual);
+
+  /// Null unless it is known for every video.
+  List<VideoQuality>? get _allQualities {
+    final byLabel = <int, VideoQuality>{};
+    for (final video in _videos) {
+      final qualities = video.qualities;
+      if (qualities == null) return null;
+      for (final quality in qualities) {
+        final other = byLabel[quality.label];
+        if (other == null || quality.res > other.res) {
+          byLabel[quality.label] = quality;
+        }
+      }
+    }
+    return byLabel.values.toList()..sort((a, b) => b.label - a.label);
+  }
+
+  /// Whether the user can choose a quality for something that they can start. A
+  /// single video can be downloaded once more in another one.
+  bool get canChooseQuality =>
+      !_isActive &&
+      !canResume &&
+      qualities.isNotEmpty &&
+      (_videos.length == 1 || hasNewSelection);
+
+  void chooseQuality(VideoQuality? quality) {
+    _quality = quality?.res;
+    notifyListeners();
+  }
 
   /// Tells each time that the queue has come to an end while the app is open.
   Stream<QueueEnd> get ends => _ends.stream;
@@ -147,6 +212,7 @@ class DownloadQueueService extends ChangeNotifier {
     _waiting = 0;
     _stopReason = null;
     _crash = null;
+    _quality = _startedQuality = null;
     _setEvents(const {});
     notifyListeners();
   }
@@ -169,10 +235,16 @@ class DownloadQueueService extends ChangeNotifier {
   }
 
   /// Downloads the videos that are ticked.
-  Future<void> start() => _run(() => _python.startDownloads([
-        for (final video in _videos)
-          if (isSelected(video.id)) video.id,
-      ]));
+  Future<void> start() {
+    _startedQuality = _quality;
+    return _run(() => _python.startDownloads(
+          [
+            for (final video in _videos)
+              if (isSelected(video.id)) video.id,
+          ],
+          quality: _quality,
+        ));
+  }
 
   /// Goes on with a queue that was paused, interrupted or stopped by itself.
   Future<void> resume() => _run(_python.resumeDownloads);

@@ -27,9 +27,10 @@
 
 - 📥 **Koleksiyon indirme** — TikTok profil veya koleksiyon bağlantısından tüm videoları tek seferde sıraya alır; istemediklerinizin işaretini kaldırabilirsiniz.
 - 📤 **TikTok'tan paylaşma** — TikTok'ta **Paylaş**'a dokunup bu uygulamayı seçin; bağlantı kendiliğinden getirilir.
-- 🌐 **Başka siteler** — YouTube, Instagram, X, Facebook, Pinterest ve yt-dlp'nin tanıdığı daha pek çok sitenin herkese açık videoları da aynı yolla iner (en fazla 1080p). Bkz. [hangi siteler çalışır?](#hangi-siteler)
+- 🌐 **Başka siteler** — YouTube, Instagram, X, Facebook, Pinterest ve yt-dlp'nin tanıdığı daha pek çok sitenin herkese açık videoları da aynı yolla iner. Bkz. [hangi siteler çalışır?](#hangi-siteler)
+- 🎞️ **Kalite seçimi** — Videolar sitenin verdiği en yüksek kalitede iner (YouTube'da 4K ve üstü dahil). Daha küçük dosyalar için **Başlat**'ın yanındaki düğmeden daha düşük bir kalite seçin; tek videoda dosya boyutları da görünür.
 - 🖼️ **Fotoğraf gönderileri** — TikTok'ta gönderideki bütün resimler tam boyutta kaydedilir (müzik kaydedilmez).
-- ⏭️ **Akıllı atlama** — Daha önce indirilmiş videoları otomatik olarak tespit eder ve tekrar indirmez.
+- ⏭️ **Akıllı atlama** — Daha önce indirilmiş videoları otomatik olarak tespit eder ve tekrar indirmez. Tek bir videoyu başka bir kalitede isterseniz onu da indirir.
 - 🔔 **Arka planda indirme** — Foreground service ile uygulama kapalıyken bile indirmeye devam eder.
 - 🔑 **Hesapsız ya da hesapla** — Herkese açık videolar, fotoğraflar ve profiller için giriş gerekmez. Özel içerikler için uygulamanın içinden TikTok'a giriş yapın.
 - ⏯️ **Duraklatma ve sürdürme** — Liste telefonda saklanır; duraklatsanız da uygulama ya da telefon kapansa da açıp kaldığınız yerden sürdürün. Yarım kalan video baştan inmez. Başarısız olanlar tek dokunuşla yeniden denenir. Biten liste uygulama yeniden açıldığında kalkar; **Temizle** ile hemen de kaldırabilirsiniz. İndirilen dosyalara dokunulmaz.

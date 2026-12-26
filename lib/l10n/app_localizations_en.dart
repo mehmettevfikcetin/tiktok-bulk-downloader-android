@@ -648,4 +648,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorDrm =>
       'This site protects its videos against copying, so they cannot be downloaded.';
+
+  @override
+  String get qualityTitle => 'Video quality';
+
+  @override
+  String get qualityBestShort => 'Best';
+
+  @override
+  String get qualityBest => 'Best quality';
+
+  @override
+  String qualityBestIs(String quality) {
+    return 'Best quality ($quality)';
+  }
+
+  @override
+  String qualityAtMost(String quality) {
+    return '$quality at most';
+  }
 }

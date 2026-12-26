@@ -255,7 +255,8 @@ def _video_dir(output_dir, video_id):
     return os.path.join(output_dir, re.sub(r'\W', '_', video_id) or '_')
 
 
-def _build_ydl_opts(cookie_path, ffmpeg_path, output_dir, progress_hook, url, video_id, item):
+def _build_ydl_opts(
+        cookie_path, ffmpeg_path, output_dir, progress_hook, url, video_id, item, quality):
     # A paused download goes on from its unfinished file, which must hold the
     # same format: hence a folder for each.
     outtmpl = os.path.join(
@@ -278,7 +279,7 @@ def _build_ydl_opts(cookie_path, ffmpeg_path, output_dir, progress_hook, url, vi
         'socket_timeout': 30,
         'cachedir': False,
         'progress_hooks': [progress_hook] if progress_hook else [],
-        **sites.options(url),
+        **sites.options(url, quality),
     }
     if item is not None:
         opts['playlist_items'] = str(item)
@@ -339,12 +340,13 @@ def download_video(
     stop_check,
     item=None,
     remux=None,
+    quality=None,
 ):
     """Download a single video or photo post, trying again where that can help.
 
     `item` tells which video of a post with several it is, counted from 1.
     `remux(source, target)` turns an MPEG-TS file into an MP4 and returns how many
-    seconds that has.
+    seconds that has. `quality` is that of sites.py.
 
     Returns dict: {'status', 'files', 'error'}, where the status is
     'completed', 'error' or 'stopped'. An error also has its 'code', and
@@ -395,7 +397,7 @@ def download_video(
         captured['parts'] = 0
         try:
             opts = _build_ydl_opts(
-                cookie_path, ffmpeg_path, output_dir, _hook, video_url, video_id, item)
+                cookie_path, ffmpeg_path, output_dir, _hook, video_url, video_id, item, quality)
             with _Downloader(opts, stop_check, remux) as ydl:
                 info = ydl.extract_info(video_url, download=True)
                 if info.get('entries') is not None:
@@ -500,6 +502,7 @@ def process_queue(
         len(videos), total, len(saved_ids)))
     stats = {'completed': 0, 'skipped': 0, 'error': 0}
     failures_in_a_row = 0
+    quality = store.quality()
 
     for i, entry in enumerate(videos, done_before):
         if _stop_request(stop_check):
@@ -518,7 +521,9 @@ def process_queue(
                 'title': title,
             })
 
-        if video_id in saved_ids:
+        # Those of files that were deleted do not count any more.
+        there = store.saved_qualities(video_id) if video_id in saved_ids else set()
+        if there and _is_enough(there, quality, alone=total == 1):
             stats['skipped'] += 1
             store.finish(video_id, 'skipped')
             report('skipped', percent=100)
@@ -539,6 +544,7 @@ def process_queue(
             stop_check=stop_check,
             item=entry['item'],
             remux=getattr(storage_helper, 'remux_ts', None),
+            quality=quality,
         )
 
         if result.get('code') in ENGINE_ERRORS and renew is not None and renew():
@@ -568,6 +574,7 @@ def process_queue(
         if result['status'] == 'completed':
             failures_in_a_row = 0
             save_downloaded_id(ids_file_path, video_id)
+            store.remember_qualities(video_id, there | {quality})
             store.finish(video_id, 'completed')
             report('completed', percent=100)
         else:
@@ -604,6 +611,15 @@ def process_queue(
         'stopReason': store.stop_reason(),
     })
     return False
+
+
+def _is_enough(saved, wanted, alone):
+    """Whether one of the `saved` qualities of a video will do; None is the best.
+    Whoever asks for a single video in another quality wants just that. In a list,
+    a better one will do."""
+    if alone:
+        return wanted in saved
+    return None in saved or wanted is not None and max(saved) >= wanted
 
 
 def _save(storage_helper, cached_file):

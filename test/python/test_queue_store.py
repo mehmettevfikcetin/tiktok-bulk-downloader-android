@@ -196,6 +196,21 @@ class QueueStoreTest(unittest.TestCase):
         self.assertEqual([v['item'] for v in self.store.waiting()], [None, 2])
         self.assertEqual(self.store.video('2')['item'], 2)
 
+    def test_keeps_the_qualities_of_a_video_and_the_one_that_was_chosen(self):
+        qualities = [{'label': 1080, 'res': 1080, 'size': 5}, {'label': 720, 'res': 720, 'size': None}]
+        self.store.replace([{**video(1), 'qualities': qualities}, video(2)])
+        self.store.start(quality=720)
+
+        self.reopen()
+
+        self.assertEqual([v['qualities'] for v in self.saved()['videos']], [qualities, None])
+        self.assertEqual(self.store.quality(), 720)
+        self.store.start()
+        self.assertIsNone(self.store.quality(), 'the best again')
+        self.store.start(quality=720)
+        self.store.replace([video(3)])
+        self.assertIsNone(self.store.quality(), 'it was chosen for the other list')
+
     def test_a_new_list_replaces_the_old_one(self):
         self.store.replace([video(1), video(2)])
         self.store.start()

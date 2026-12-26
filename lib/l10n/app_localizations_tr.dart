@@ -648,4 +648,23 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get errorDrm =>
       'Bu site videolarını kopya korumasıyla yayınlıyor, indirilemez.';
+
+  @override
+  String get qualityTitle => 'Video kalitesi';
+
+  @override
+  String get qualityBestShort => 'En yüksek';
+
+  @override
+  String get qualityBest => 'En yüksek kalite';
+
+  @override
+  String qualityBestIs(String quality) {
+    return 'En yüksek kalite ($quality)';
+  }
+
+  @override
+  String qualityAtMost(String quality) {
+    return 'En fazla $quality';
+  }
 }

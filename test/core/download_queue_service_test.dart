@@ -40,7 +40,7 @@ class _FakePython extends PythonService {
   }
 
   @override
-  Future<void> startDownloads(List<String> ids) =>
+  Future<void> startDownloads(List<String> ids, {int? quality}) =>
       _start('start ${ids.join(',')}');
   @override
   Future<void> retryFailedDownloads() => _start('retry failed');

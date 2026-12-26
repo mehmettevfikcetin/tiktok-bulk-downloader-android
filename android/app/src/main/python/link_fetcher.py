@@ -174,8 +174,65 @@ def _describe(entry, url, item=None):
         'url': url,
         'thumbnail': _pick_thumbnail(entry),
         'duration': int(entry.get('duration') or 0),
+        'qualities': _qualities(entry),
     }
     return video if item is None else {**video, 'item': item}
+
+
+# How people call the size of a picture.
+_LABELS = (144, 240, 360, 480, 540, 720, 1080, 1440, 2160, 4320)
+
+# In the order that sites.py prefers them.
+_CODECS = ('avc', 'h264', 'h265', 'hev', 'hvc', 'vp', 'av01')
+
+
+# What sound usually takes, in bytes.
+_SOUND_PER_SECOND = 128000 // 8
+
+
+def _qualities(entry):
+    """The sizes that a video can be had in, the best first, each with its `label`,
+    what `sites.options` calls it (`res`), and the size of the file in bytes, if
+    that is known. None if the site has not told, as in most lists."""
+    if not entry.get('formats'):
+        return None
+    sizes, sound = {}, None
+    for f in entry['formats']:
+        if f.get('vcodec') != 'none' and f.get('width') and f.get('height'):
+            sizes.setdefault(_label(f['width'], f['height']), []).append(f)
+        elif f.get('vcodec') == 'none' and (f.get('acodec') or '').startswith('mp4a'):
+            sound = max(sound or 0, _size(f) or 0) or None
+    if sound is None and entry.get('duration'):
+        sound = int(entry['duration'] * _SOUND_PER_SECOND)
+    qualities = []
+    for label, formats in sorted(sizes.items(), reverse=True):
+        best = min(formats, key=lambda f: (-(f.get('fps') or 0), _codec(f), -(_size(f) or 0)))
+        size = _size(best)
+        if size and best.get('acodec') == 'none':
+            size = sound and size + sound
+        qualities.append({
+            'label': label,
+            'res': max(min(f['width'], f['height']) for f in formats),
+            'size': size,
+        })
+    return qualities
+
+
+def _label(width, height):
+    short, long = sorted((width, height))
+    # Wide films have fewer lines than their name says.
+    lines = max(short, round(long * 9 / 16))
+    # Upright videos often have a few more. A name shall not promise too much.
+    return next((label for label in _LABELS if 0.95 <= lines / label <= 1.13), lines)
+
+
+def _codec(f):
+    codec = f.get('vcodec') or ''
+    return next((i for i, name in enumerate(_CODECS) if codec.startswith(name)), len(_CODECS))
+
+
+def _size(f):
+    return f.get('filesize') or f.get('filesize_approx')
 
 
 def _is_short_url(url):

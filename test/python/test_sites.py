@@ -153,32 +153,123 @@ class SiteOptionsTest(unittest.TestCase):
             self.assertFalse(sites.is_tiktok(link), link)
             self.assertNotIn('http_headers', sites.options(link))
 
-    def chosen(self, *videos):
+    def chosen(self, *videos, url=WATCH, quality=None):
         formats = [{'format_id': name, 'url': 'https://a.example/v', 'height': height,
-                    'width': height * 2, 'vcodec': codec, 'acodec': 'none', 'ext': ext}
-                   for name, height, codec, ext in videos] + [
+                    'width': height * 16 // 9, 'vcodec': codec, 'acodec': 'none', 'ext': ext,
+                    'dynamic_range': more[0] if more else 'SDR'}
+                   for name, height, codec, ext, *more in videos] + [
             {'format_id': 'opus', 'url': 'https://a.example/a', 'vcodec': 'none',
              'acodec': 'opus', 'ext': 'webm', 'abr': 160},
             {'format_id': 'aac', 'url': 'https://a.example/a', 'vcodec': 'none',
              'acodec': 'mp4a.40.2', 'ext': 'm4a', 'abr': 128},
         ]
-        with yt_dlp.YoutubeDL({'quiet': True, **sites.options(WATCH)}) as ydl:
+        with yt_dlp.YoutubeDL({'quiet': True, **sites.options(url, quality)}) as ydl:
             info = ydl.process_video_result(
                 {'id': '1', 'title': 'a', 'extractor': 'x', 'formats': formats}, download=False)
+        return info['format_id'].split('+')[0]
 
-        return info['format_id']
+    ALL = (
+        ('360', 360, 'avc1.4d401e', 'mp4'), ('720', 720, 'avc1.4d401f', 'mp4'),
+        ('1080-vp9', 1080, 'vp9', 'webm'), ('1080', 1080, 'avc1.640028', 'mp4'),
+        ('2160', 2160, 'vp9', 'webm'), ('2160-av1', 2160, 'av01.0.12M.08', 'mp4'),
+    )
 
-    def test_a_phone_can_play_what_is_chosen(self):
-        self.assertEqual(self.chosen(
-            ('136', 720, 'avc1.4d401f', 'mp4'), ('248', 1080, 'vp9', 'webm'),
-            ('137', 1080, 'avc1.640028', 'mp4'), ('401', 2160, 'av01.0.12M.08', 'mp4'),
-        ), '137+aac')
+    def test_the_best_there_is_unless_the_user_wants_less(self):
+        # Among the same size, what every phone can show.
+        for quality, best in ((None, '2160'), (2160, '2160'), (1440, '1080'), (1080, '1080'),
+                              (720, '720'), (480, '360'),
+                              # Less than there is: then the least.
+                              (240, '360')):
+            with self.subTest(quality=quality):
+                self.assertEqual(self.chosen(*self.ALL, quality=quality), best)
+
+    def test_the_same_for_tiktok(self):
+        link = 'https://www.tiktok.com/@a/video/1'
+        videos = (('h265', 1080, 'h265', 'mp4'), ('h264-720', 720, 'h264', 'mp4'),
+                  ('h265-720', 720, 'h265', 'mp4'), ('h264-1080', 1080, 'h264', 'mp4'))
+
+        self.assertEqual(self.chosen(*videos, url=link), 'h264-1080')
+        self.assertEqual(self.chosen(*videos[:3], url=link), 'h265')
+        self.assertEqual(self.chosen(*videos, url=link, quality=720), 'h264-720')
+
+    def test_colours_that_most_screens_cannot_show_are_left_out(self):
+        self.assertEqual(self.chosen(('hdr', 2160, 'vp9.2', 'webm', 'HDR10'),
+                                     ('sdr', 2160, 'vp9', 'webm')), 'sdr')
 
     def test_a_picture_that_was_blown_up_is_only_the_last_resort(self):
         blown_up = ('248-sr', 1080, 'vp9', 'webm')
 
-        self.assertEqual(self.chosen(('136', 720, 'avc1.4d401f', 'mp4'), blown_up), '136+aac')
-        self.assertEqual(self.chosen(blown_up), '248-sr+aac')
+        self.assertEqual(self.chosen(('136', 720, 'avc1.4d401f', 'mp4'), blown_up), '136')
+        self.assertEqual(self.chosen(blown_up), '248-sr')
+
+
+class QualitiesTest(unittest.TestCase):
+    """What the user can choose from."""
+
+    def qualities(self, formats, **info):
+        with mock.patch.object(yt_dlp.YoutubeDL, 'extract_info', return_value={
+                'id': '1', 'title': 'a', 'formats': formats, **info}):
+            video, = link_fetcher.fetch_collection_links(WATCH, None)
+        return video['qualities']
+
+    @staticmethod
+    def video(width, height, codec='avc1', size=None, sound='none', **more):
+        return {'format_id': 'x', 'width': width, 'height': height, 'vcodec': codec,
+                'acodec': sound, 'filesize': size, **more}
+
+    SOUND = {'format_id': 'a', 'vcodec': 'none', 'acodec': 'mp4a.40.2', 'filesize': 1000}
+
+    def test_each_size_once_the_best_first(self):
+        self.assertEqual(
+            self.qualities([
+                self.video(640, 360, size=5000), self.video(1920, 1080, 'vp9', size=70000),
+                self.video(1920, 1080, size=90000), self.video(3840, 2160, 'av01', size=200000),
+                self.video(3840, 2160, 'vp9', size=400000), self.SOUND,
+                {'format_id': 'sb0', 'vcodec': 'none', 'acodec': 'none', 'width': 48, 'height': 27},
+            ]),
+            # With the sound, and of the file that would be chosen.
+            [{'label': 2160, 'res': 2160, 'size': 401000},
+             {'label': 1080, 'res': 1080, 'size': 91000},
+             {'label': 360, 'res': 360, 'size': 6000}])
+
+    def test_they_have_the_names_that_people_know(self):
+        for width, height, label in ((1080, 1920, 1080), (576, 1024, 540), (608, 1080, 540),
+                                     (1920, 1072, 1080), (1920, 804, 1080),
+                                     (854, 480, 480), (320, 240, 240), (640, 640, 640)):
+            with self.subTest(width=width, height=height):
+                quality, = self.qualities([self.video(width, height)])
+
+                self.assertEqual(quality, {'label': label, 'res': min(width, height), 'size': None})
+
+    def test_a_size_that_is_not_known_is_not_made_up(self):
+        quality, = self.qualities([self.video(1920, 1080, size=90000), {**self.SOUND, 'filesize': None}])
+
+        self.assertIsNone(quality['size'])
+
+    def test_sound_of_unknown_size_is_reckoned_from_its_length(self):
+        # As TikTok has it.
+        quality, = self.qualities(
+            [self.video(1080, 1920, 'h265', size=9000000),
+             {'format_id': 'audio', 'vcodec': 'none', 'acodec': 'mp3'}], duration=177)
+
+        self.assertEqual(quality['size'], 9000000 + 177 * 16000)
+
+    def test_sound_within_the_video_counts_once(self):
+        quality, = self.qualities([self.video(720, 1280, size=90000, sound='aac'), self.SOUND])
+
+        self.assertEqual(quality['size'], 90000)
+
+    def test_photos_and_music_have_none(self):
+        self.assertEqual(self.qualities([self.SOUND]), [])
+
+    def test_a_list_does_not_tell_them(self):
+        entries = [{'_type': 'url', 'ie_key': 'Youtube', 'id': '1', 'url': WATCH},
+                   {'_type': 'url', 'ie_key': 'TikTok', 'id': '2', 'url': WATCH, 'formats': []}]
+        with mock.patch.object(yt_dlp.YoutubeDL, 'extract_info', return_value={
+                '_type': 'playlist', 'entries': entries}):
+            videos = link_fetcher.fetch_collection_links(WATCH, None)
+
+        self.assertEqual([v['qualities'] for v in videos], [None, None])
 
 
 def transport_stream(ydl, name, info, *args, **kwargs):

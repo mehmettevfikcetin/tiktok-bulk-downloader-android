@@ -333,7 +333,7 @@ class LinkTest(unittest.TestCase):
 
         self.assertEqual(video, {
             'id': '123', 'title': 'clip', 'url': VIDEO_URL, 'thumbnail': 'large',
-            'duration': 7, 'single': 'true'})
+            'duration': 7, 'qualities': None, 'single': 'true'})
 
     def test_the_cover_is_the_one_that_tiktok_shows(self):
         # The last one is the first frame of the video, which is often black.
@@ -845,6 +845,38 @@ class SkipTest(QueueTest):
 
         self.assertEqual((self.status_of('0'), self.status_of('1')), ('skipped', 'completed'))
         self.assertEqual((end['skipped'], end['completed']), (1, 1))
+
+    def test_what_is_there_comes_again_only_in_a_quality_that_is_missing(self):
+        self.fill([VIDEO_URL] * 3)
+        with open(self.ledger, 'w', encoding='utf-8') as f:
+            f.write('1\n')
+        # Number 1 is from before there was a choice: the best.
+        storage, fetched = Storage(existing=['1']), []
+
+        def download(**kwargs):
+            fetched.append((kwargs['video_id'], kwargs['quality']))
+            path = self.path('New_{}.mp4'.format(kwargs['video_id']))
+            with open(path, 'w', encoding='utf-8'):
+                pass
+            storage.existing.append(kwargs['video_id'])
+            return {'status': 'completed', 'files': [path], 'error': None}
+
+        with mock.patch.object(downloader, 'download_video', download):
+            for ids, quality, expected in (
+                    (['1'], None, []),
+                    # Whoever asks for a single one in another quality wants it.
+                    (['1'], 720, ['1']), (['1'], 720, []), (['1'], None, []),
+                    (['2'], 540, ['2']), (['2'], None, ['2']), (['2'], None, []),
+                    # In a list, a better one will do, but not a worse one.
+                    (['0', '1'], 720, ['0']), (['0', '1'], 540, []),
+                    (['0', '1'], 1080, ['0']), (['0', '1', '2'], None, ['0']),
+                    (['0', '1', '2'], None, [])):
+                with self.subTest(ids=ids, quality=quality):
+                    fetched.clear()
+                    self.store.start(ids, quality)
+                    self.run_store(storage)
+
+                    self.assertEqual(fetched, [(video_id, quality) for video_id in expected])
 
     def test_a_long_list_of_saved_videos_is_passed_quickly(self):
         self.fill([VIDEO_URL] * 2000)
